@@ -12,6 +12,7 @@ Supabase. Panduan per komponen:
 ```text
               TELEMETRI
 SHT40 -> ESP32 -- data/state/wifi --> Mosquitto --> Node-RED --> InfluxDB
+                                                  \-> Telegram (peringatan)
           ^                                                   |       |
           |                                                   |       +--> riwayat dan status
           |                                                   |             dibaca dashboard
@@ -30,7 +31,8 @@ Ringkasnya:
 - **ESP32** membaca SHT40, menjalankan kontrol lokal, mengendalikan relay, dan
   menerbitkan laporan MQTT.
 - **Mosquitto** merutekan pesan berdasarkan topik dan autentikasi klien.
-- **Node-RED** menerima telemetri MQTT dan menuliskannya ke InfluxDB.
+- **Node-RED** menerima telemetri MQTT, menuliskannya ke InfluxDB, dan
+  meneruskan peringatan perubahan sensor/relay ke Telegram.
 - **InfluxDB** menyimpan time series yang dibaca dashboard.
 - **Dashboard Next.js** menyediakan halaman untuk pengguna dan API server untuk
   query data, mengirim perintah MQTT, dan mengelola data Supabase.
@@ -50,7 +52,9 @@ aktuator. Kontrol otomatis tetap berjalan pada firmware, bukan pada browser.
 3. Mosquitto menerima pesan dan meneruskannya ke subscriber Node-RED yang cocok
    dengan pola topik `andaliman/+/...`.
 4. Node-RED memvalidasi payload, mengubahnya menjadi Line Protocol, lalu
-   mengirim permintaan tulis ke InfluxDB.
+   mengirim permintaan tulis ke InfluxDB. Flow juga membandingkan data dengan
+   threshold retained dan meneruskan peringatan perubahan sensor/relay ke
+   Telegram.
 5. InfluxDB menyimpan measurement `environment` dan `actuator_state` beserta
    tag `device_id`. Node-RED juga menulis `wifi_state` dan `wifi_scan`.
 6. API Next.js melakukan query InfluxDB untuk nilai terbaru dan histori.
@@ -173,6 +177,11 @@ Saat uji aktuator, pastikan area aman dan perhatikan batas beban listrik. Status
 ON di dashboard adalah laporan output firmware, bukan konfirmasi bahwa beban
 fisik benar-benar aktif.
 
+Notifikasi Telegram memerlukan `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di
+`nodered/.env`. Flow melaporkan perubahan pembacaan sensor, SAFE akibat sensor
+gagal, dan perubahan status output relay. Kerusakan fisik aktuator hanya bisa
+dipastikan dengan sensor umpan balik tambahan; status relay saja tidak cukup.
+
 ## 7. Pemeriksaan masalah berdasarkan jalur
 
 | Bagian yang gagal | Urutan pemeriksaan |
@@ -198,5 +207,7 @@ Untuk detail log per layanan, lihat
 - Payload `cmd/wifi` berisi password Wi-Fi dan tidak boleh retained.
 - Rahasiakan file `.env.local`, `nodered/.env`, file password Mosquitto, token
   InfluxDB, serta kredensial yang sudah dimasukkan ke firmware.
+- Token bot Telegram adalah rahasia; simpan di `nodered/.env` dan jangan commit
+  atau bagikan.
 - Jangan menerbitkan perintah aktuator uji pada perangkat yang terhubung tanpa
   memastikan lingkungan aman; pesan tersebut dapat mengaktifkan relay.

@@ -64,7 +64,8 @@
     "y": 140,
     "wires": [
       [
-        "fn_data"
+        "fn_data",
+        "fn_alert_data"
       ]
     ]
   },
@@ -85,7 +86,8 @@
     "y": 220,
     "wires": [
       [
-        "fn_state"
+        "fn_state",
+        "fn_alert_state"
       ]
     ]
   },
@@ -296,5 +298,200 @@
         "fn_write"
       ]
     ]
+  },
+  {
+    "id": "in_thresholds",
+    "type": "mqtt in",
+    "z": "tab_andaliman",
+    "name": "Threshold untuk notifikasi",
+    "topic": "andaliman/+/cmd/threshold",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_mqtt",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 460,
+    "wires": [
+      [
+        "fn_store_threshold"
+      ]
+    ]
+  },
+  {
+    "id": "fn_store_threshold",
+    "type": "function",
+    "z": "tab_andaliman",
+    "name": "Simpan threshold notifikasi",
+    "func": "const dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id threshold tidak valid\"); return null; }\nconst p = msg.payload || {};\nconst values = [Number(p.tmin), Number(p.tmax), Number(p.hmin), Number(p.hmax)];\nif (!values.every(Number.isFinite) || values[0] >= values[1] || values[2] >= values[3] ||\n    values[0] <= -40 || values[1] >= 85 || values[2] < 0 || values[3] > 100) {\n  node.warn(\"threshold notifikasi tidak valid untuk \" + dev);\n  return null;\n}\nflow.set(\"threshold-\" + dev, { tmin: values[0], tmax: values[1], hmin: values[2], hmax: values[3] });\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 460,
+    "wires": []
+  },
+  {
+    "id": "fn_alert_data",
+    "type": "function",
+    "z": "tab_andaliman",
+    "name": "Deteksi batas suhu/kelembapan",
+    "func": "const dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id notifikasi tidak valid\"); return null; }\nconst p = msg.payload || {};\nconst t = Number(p.suhu);\nconst h = Number(p.kelembapan);\nif (!Number.isFinite(t) || !Number.isFinite(h)) { node.warn(\"data sensor tidak valid untuk notifikasi \" + dev); return null; }\nconst th = flow.get(\"threshold-\" + dev) || { tmin: 18, tmax: 24, hmin: 70, hmax: 85 };\nconst issues = [];\nif (t < th.tmin) issues.push(\"suhu rendah (\" + t.toFixed(1) + \" °C; batas \" + th.tmin + \"–\" + th.tmax + \" °C)\");\nif (t > th.tmax) issues.push(\"suhu tinggi (\" + t.toFixed(1) + \" °C; batas \" + th.tmin + \"–\" + th.tmax + \" °C)\");\nif (h < th.hmin) issues.push(\"kelembapan rendah (\" + h.toFixed(1) + \"%; batas \" + th.hmin + \"–\" + th.hmax + \"%)\");\nif (h > th.hmax) issues.push(\"kelembapan tinggi (\" + h.toFixed(1) + \"%; batas \" + th.hmin + \"–\" + th.hmax + \"%)\");\nconst abnormal = issues.length > 0;\nconst key = \"data-abnormal-\" + dev;\nconst previous = flow.get(key);\nflow.set(key, abnormal);\nif (abnormal && previous !== true) {\n  msg.payload = \"⚠️ Andaliman \" + dev + \": \" + issues.join(\"; \") + \".\";\n  return msg;\n}\nif (!abnormal && previous === true) {\n  msg.payload = \"✅ Andaliman \" + dev + \": suhu dan kelembapan kembali dalam batas (\" + t.toFixed(1) + \" °C, \" + h.toFixed(1) + \"%).\";\n  return msg;\n}\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 520,
+    "wires": [
+      [
+        "fn_tg_prepare"
+      ]
+    ]
+  },
+  {
+    "id": "fn_alert_state",
+    "type": "function",
+    "z": "tab_andaliman",
+    "name": "Deteksi sensor dan buzzer",
+    "func": "const dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id status tidak valid\"); return null; }\nconst p = msg.payload || {};\nconst sensorError = String(p.safe_reason || \"\") === \"sensor_gagal\";\nconst sensorKey = \"sensor-error-\" + dev;\nconst stateKey = \"actuator-state-\" + dev;\nconst previousSensorError = flow.get(sensorKey);\nconst previousState = flow.get(stateKey);\nflow.set(sensorKey, sensorError);\nif (sensorError && previousSensorError !== true) {\n  msg.payload = \"🚨 Andaliman \" + dev + \": sensor gagal dibaca berulang kali; ESP32 masuk SAFE otomatis. Periksa SHT40, kabel, dan koneksi. Buzzer diperintahkan menyala.\";\n  return msg;\n}\nif (!sensorError && previousSensorError === true) {\n  msg.payload = \"✅ Andaliman \" + dev + \": pembacaan sensor pulih dan status SAFE otomatis berakhir.\";\n  return msg;\n}\nconst on = (v) => v === 1 || v === true || v === \"1\";\nconst states = { kompresor: on(p.kompresor), buzzer: on(p.buzzer), fan: on(p.fan), mist: on(p.mist) };\nconst signature = JSON.stringify(states) + \"|\" + String(p.mode || \"?\");\nflow.set(stateKey, signature);\nconst anyOn = Object.keys(states).some((name) => states[name]);\nif (previousState !== signature && (previousState !== undefined || anyOn)) {\n  const summary = Object.keys(states).map((name) => name + \" \" + (states[name] ? \"ON\" : \"OFF\")).join(\", \");\n  msg.payload = \"ℹ️ Andaliman \" + dev + \": status output relay berubah (\" + String(p.mode || \"mode tidak diketahui\") + \"): \" + summary + \". Ini laporan perintah/status ESP32, bukan konfirmasi bahwa perangkat fisik bekerja.\";\n  return msg;\n}\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 580,
+    "wires": [
+      [
+        "fn_tg_prepare"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tg_prepare",
+    "type": "function",
+    "z": "tab_andaliman",
+    "name": "Siapkan pesan Telegram",
+    "func": "const token = env.get(\"TELEGRAM_BOT_TOKEN\");\nconst chatId = env.get(\"TELEGRAM_CHAT_ID\");\nif (!token || !chatId) {\n  node.error(\"TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID harus diatur pada environment Node-RED\", msg);\n  return null;\n}\nif (typeof msg.payload !== \"string\" || msg.payload.length === 0) {\n  node.error(\"Isi pesan Telegram kosong atau tidak valid\", msg);\n  return null;\n}\nmsg.method = \"POST\";\nmsg.url = \"https://api.telegram.org/bot\" + encodeURIComponent(token) + \"/sendMessage\";\nmsg.headers = { \"Content-Type\": \"application/json\" };\nmsg.payload = { chat_id: chatId, text: msg.payload };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 740,
+    "y": 550,
+    "wires": [
+      [
+        "http_telegram"
+      ]
+    ]
+  },
+  {
+    "id": "http_telegram",
+    "type": "http request",
+    "z": "tab_andaliman",
+    "name": "Kirim notifikasi Telegram",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 1000,
+    "y": 550,
+    "wires": [
+      [
+        "sw_telegram_response"
+      ]
+    ]
+  },
+  {
+    "id": "sw_telegram_response",
+    "type": "switch",
+    "z": "tab_andaliman",
+    "name": "Telegram gagal?",
+    "property": "payload.ok",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "false"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 1210,
+    "y": 550,
+    "wires": [
+      [
+        "dbg_telegram"
+      ]
+    ]
+  },
+  {
+    "id": "dbg_telegram",
+    "type": "debug",
+    "z": "tab_andaliman",
+    "name": "Gagal mengirim Telegram",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1430,
+    "y": 550,
+    "wires": []
+  },
+  {
+    "id": "catch_telegram",
+    "type": "catch",
+    "z": "tab_andaliman",
+    "name": "Kesalahan koneksi Telegram",
+    "scope": [
+      "http_telegram"
+    ],
+    "uncaught": false,
+    "x": 1020,
+    "y": 630,
+    "wires": [
+      [
+        "dbg_telegram_error"
+      ]
+    ]
+  },
+  {
+    "id": "dbg_telegram_error",
+    "type": "debug",
+    "z": "tab_andaliman",
+    "name": "Telegram tidak dapat dijangkau",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1280,
+    "y": 630,
+    "wires": []
   }
 ]

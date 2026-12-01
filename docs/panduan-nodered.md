@@ -8,15 +8,17 @@ Untuk persiapan broker dan layanan Docker, lihat
 
 ## 1. Peran Node-RED
 
-Node-RED menjadi jalur pengolahan dan penyimpanan telemetri:
+Node-RED menjadi jalur pengolahan telemetri, penyimpanan, dan notifikasi:
 
 ```text
 ESP32 -> MQTT/Mosquitto -> Node-RED -> InfluxDB
+                                   \-> Telegram (peringatan)
 ```
 
-Node-RED berlangganan ke topik data, status aktuator, dan Wi-Fi. Flow mengubah
-payload JSON menjadi InfluxDB Line Protocol, lalu mengirimkannya ke endpoint
-HTTP InfluxDB 2.x.
+Node-RED berlangganan ke topik data, status aktuator, threshold, dan Wi-Fi.
+Flow mengubah payload JSON menjadi InfluxDB Line Protocol, lalu mengirimkannya
+ke endpoint HTTP InfluxDB 2.x. Jalur peringatan terpisah mengirim perubahan
+kondisi penting ke Telegram Bot API.
 
 Node-RED **bukan** broker MQTT, bukan pengendali relay, dan bukan API dashboard.
 Mosquitto meneruskan pesan MQTT; ESP32 menjalankan logika kontrol; dashboard
@@ -30,8 +32,9 @@ ID perangkat berbeda.
 
 | Node input | Topik MQTT | Pemeriksaan dan hasil |
 |---|---|---|
-| **Data sensor** | `andaliman/+/data` | Memvalidasi ID perangkat, suhu, dan kelembapan; menulis measurement `environment`. |
-| **Status aktuator** | `andaliman/+/state` | Memvalidasi ID dan mode; menormalkan status relay ke integer 0/1; menulis `actuator_state`. |
+| **Data sensor** | `andaliman/+/data` | Memvalidasi ID perangkat, suhu, dan kelembapan; menulis measurement `environment`; mengirim peringatan saat suhu/kelembapan keluar dari batas dan satu notifikasi saat pulih. |
+| **Status aktuator** | `andaliman/+/state` | Memvalidasi ID dan mode; menormalkan status relay ke integer 0/1; menulis `actuator_state`; memberi kabar saat sensor masuk/pulih dari SAFE otomatis dan saat status salah satu output relay berubah. |
+| **Threshold untuk notifikasi** | `andaliman/+/cmd/threshold` | Mengikuti nilai threshold retained dari dashboard agar peringatan Telegram memakai batas yang sama. Sebelum nilai diterima, flow memakai nilai awal firmware: 18–24 °C dan 70–85%. |
 | **Status Wi-Fi** | `andaliman/+/wifi` | Membersihkan teks dan status hasil; menulis `wifi_state`. |
 | **Hasil scan Wi-Fi** | `andaliman/+/wifi/scan` | Memvalidasi daftar jaringan dan membatasi isinya; menulis `wifi_scan`. |
 
@@ -47,6 +50,49 @@ Setelah konversi, keempat jalur memakai node **Siapkan tulis InfluxDB** dan
 Data sensor dan status aktuator diberi timestamp milidetik oleh flow supaya
 pesan yang masuk pada detik yang sama tetap dapat menjadi titik terpisah. Data
 Wi-Fi ditulis dengan waktu penerimaan InfluxDB.
+
+### Notifikasi Telegram
+
+Telegram menerima satu pesan saat pembacaan pertama/berikutnya keluar dari
+threshold dan satu pesan saat suhu serta kelembapan kembali ke rentang normal.
+Notifikasi sensor gagal dikirim ketika firmware melaporkan `safe_reason:
+"sensor_gagal"` (lima kali gagal baca berturut-turut); pesan pemulihan dikirim
+saat sensor pulih. Perubahan status output buzzer juga dilaporkan. Pesan status
+buzzer berarti ESP32 melaporkan perubahan status output relay kompresor, buzzer,
+fan, dan mist; ini bukan verifikasi bahwa aktuator fisik benar-benar bekerja.
+
+Menyiapkannya:
+
+1. Buat bot melalui `@BotFather` di Telegram dan simpan token bot secara privat.
+2. Kirim `/start` ke bot tersebut agar bot boleh mengirim pesan ke akunmu.
+   Dapatkan `chat_id` melalui Telegram Bot API `getUpdates` setelah mengirim
+   `/start`; jangan membagikan URL/token, hasil API, atau tangkapan layar yang
+   memuat token.
+3. Isi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` pada `nodered/.env` (salin
+   format dari `.env.example`). Jangan menaruh token di `flows.json` atau Git.
+4. Impor `nodered/flows.json` ke editor Node-RED dan tekan **Deploy**. Pastikan
+   container Node-RED dapat mengakses internet untuk HTTPS ke Telegram.
+5. Setelah mengubah file `.env`, buat ulang container agar environment dibaca:
+
+   ```powershell
+   docker compose up -d --force-recreate nodered
+   ```
+
+   Jika flow sumber berubah, impor ulang `flows.json` dan Deploy sesuai bagian
+   **Memahami flow dan perubahan flow** di bawah.
+
+Status HTTP/API Telegram yang gagal dan kesalahan koneksi terlihat pada tab
+Debug Node-RED. Flow hanya mengirim pesan saat status berubah, bukan untuk
+setiap pembacaan sensor.
+
+**Batas deteksi aktuator:** rangkaian yang terdokumentasi belum memiliki sensor
+arus, tegangan, kontak bantu, atau sensor putaran untuk kompresor/fan/mist/buzzer.
+Karena itu Telegram dapat melaporkan status output yang diperintahkan dan
+masalah sensor, tetapi tidak dapat menyimpulkan bahwa aktuator fisik rusak atau
+gagal bekerja. Untuk deteksi kerusakan nyata, tambahkan rangkaian umpan balik
+yang sesuai dan aman, lalu kirim status diagnostiknya ke firmware/Node-RED.
+Saat ini tidak ada output lampu alarm terpisah pada mapping empat relay; lampu
+status di dashboard hanya menunjukkan status relay yang dilaporkan ESP32.
 
 Measurement dan field yang disimpan:
 
@@ -65,8 +111,9 @@ Skema lengkap tersedia di
 1. Pastikan Docker Desktop dan InfluxDB berjalan.
 2. Jika belum disiapkan, salin `nodered/.env.example` menjadi `nodered/.env`.
    Isi `INFLUX_ORG`, `INFLUX_BUCKET`, dan `INFLUX_TOKEN` dengan nilai yang
-   sesuai dengan InfluxDB dan dashboard. Jangan mengisi `INFLUX_URL` di file
-   tersebut: Compose menyediakan URL internal
+   sesuai dengan InfluxDB dan dashboard. Isi `TELEGRAM_BOT_TOKEN` dan
+   `TELEGRAM_CHAT_ID` bila ingin menerima notifikasi Telegram. Jangan mengisi
+   `INFLUX_URL` di file tersebut: Compose menyediakan URL internal
    `http://host.docker.internal:8086`.
 3. Buat akun Mosquitto dan siapkan Node-RED sesuai langkah pertama di
    [`panduan-docker.md`](./panduan-docker.md).
@@ -132,6 +179,9 @@ data riwayat untuk Node-RED.
   autentikasi dan perlindungan jaringan yang sesuai.
 - Jangan memasukkan token InfluxDB atau password broker ke file flow, repositori,
   tangkapan layar, atau log yang dibagikan.
+- Token Telegram adalah kredensial pengiriman pesan. Simpan hanya di
+  `nodered/.env`, jangan commit atau bagikan; jika bocor, cabut/ganti token
+  melalui `@BotFather`.
 - Mosquitto saat ini memakai port 1883 tanpa TLS. Jangan meneruskan port tersebut
   langsung ke internet; lihat bagian keamanan di
   [`panduan-mosquitto.md`](./panduan-mosquitto.md).

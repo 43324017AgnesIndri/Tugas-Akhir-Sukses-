@@ -59,6 +59,20 @@ Nilai 60 detik, 120 detik, histeresis, dan jeda kompresor ada di `config.h`.
 Perintah mode dan aktuator sengaja tidak retained: setelah ESP32 restart ia kembali ke AUTO, bukan terjebak di MANUAL dengan relay menyala. Tombol aktuator hanya diterapkan firmware saat mode MANUAL; ESP32 segera mengirim status relay setelah menerima perintah. Status di dashboard mengikuti laporan ESP32 dan dianggap tidak tersedia jika laporan terakhir lebih dari 30 detik. Lampu hijau berarti output relay diperintahkan ON, lampu merah berarti OFF. Ini bukan pengukuran arus/bukti bahwa beban listrik secara fisik menyala.
 Threshold retained: ESP32 yang baru menyala langsung menerima nilai terakhir, dan juga menyimpannya di memorinya sendiri.
 
+Node-RED memakai threshold retained itu untuk notifikasi Telegram. Telegram
+mengirim peringatan saat suhu/kelembapan keluar dari batas, pesan pemulihan saat
+kembali normal, serta kabar saat status sensor dan salah satu output relay
+berubah. Nilai awal flow adalah 18–24 °C dan 70–85% sampai threshold retained
+dari dashboard diterima.
+
+**Batas deteksi:** pesan perubahan relay hanya melaporkan status output yang
+dikirim ESP32. Tanpa sensor arus/tegangan, kontak bantu, atau sensor putaran,
+sistem tidak bisa menyatakan bahwa aktuator fisik rusak atau gagal menyala.
+Sensor gagal dibaca dapat dideteksi terpisah: setelah lima kegagalan berturut-
+turut firmware masuk SAFE otomatis, menyalakan output buzzer, dan Node-RED
+mengirim peringatan Telegram. Wiring saat ini tidak memetakan lampu alarm
+terpisah.
+
 ## Skema InfluxDB (dibaca dashboard, ditulis Node-RED)
 
 | Measurement | Tag | Field |
