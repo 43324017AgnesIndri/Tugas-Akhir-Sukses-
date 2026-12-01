@@ -15,7 +15,7 @@ export const ACTUATORS_OFF = Object.fromEntries(ACTUATORS.map((a) => [a.key, fal
 export const MODES: { key: Mode; ket: string }[] = [
   { key: "AUTO", ket: "Automatic control based on thresholds" },
   { key: "MANUAL", ket: "Control from the dashboard" },
-  { key: "SAFE", ket: "Active when conditions are abnormal" },
+  { key: "SAFE", ket: "All outputs off; also activates if the sensor fails" },
 ];
 
 export const fmt = (n: number): string =>
