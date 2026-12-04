@@ -3,10 +3,51 @@ import type { Thresholds } from "./types";
 type FieldKey = keyof Thresholds;
 type ThresholdFormValues = Record<FieldKey, string>;
 
+export const THRESHOLD_LIMITS = {
+  temperatureMinExclusive: -40,
+  temperatureMaxExclusive: 85,
+  humidityMinInclusive: 0,
+  humidityMaxInclusive: 100,
+} as const;
+
 export const THRESHOLD_RANGE_ERRORS = {
   temperature: "Invalid temperature range. The lower limit must be less than the upper limit.",
   humidity: "Invalid humidity range. The lower limit must be less than the upper limit.",
 } as const;
+
+export const THRESHOLD_LIMIT_ERRORS = {
+  temperature: "Temperature thresholds must be above -40 °C and below 85 °C.",
+  humidity: "Humidity thresholds must be between 0% and 100%.",
+} as const;
+
+export function validateTemperatureThresholds(tmin: number, tmax: number): string | null {
+  if (tmin >= tmax) return THRESHOLD_RANGE_ERRORS.temperature;
+  if (
+    tmin <= THRESHOLD_LIMITS.temperatureMinExclusive ||
+    tmax >= THRESHOLD_LIMITS.temperatureMaxExclusive
+  ) {
+    return THRESHOLD_LIMIT_ERRORS.temperature;
+  }
+  return null;
+}
+
+export function validateHumidityThresholds(hmin: number, hmax: number): string | null {
+  if (hmin >= hmax) return THRESHOLD_RANGE_ERRORS.humidity;
+  if (
+    hmin < THRESHOLD_LIMITS.humidityMinInclusive ||
+    hmax > THRESHOLD_LIMITS.humidityMaxInclusive
+  ) {
+    return THRESHOLD_LIMIT_ERRORS.humidity;
+  }
+  return null;
+}
+
+export function validateThresholdValues(values: Thresholds) {
+  return {
+    temperatureError: validateTemperatureThresholds(values.tmin, values.tmax),
+    humidityError: validateHumidityThresholds(values.hmin, values.hmax),
+  };
+}
 
 export interface ThresholdFormValidation {
   values: Thresholds | null;
@@ -29,24 +70,46 @@ export function validateThresholdForm(form: ThresholdFormValues): ThresholdFormV
   const hmax = parseValue(form.hmax);
   const temperatureMissing = tmin === null || tmax === null;
   const humidityMissing = hmin === null || hmax === null;
-  const temperatureRangeInvalid = tmin !== null && tmax !== null && tmin >= tmax;
-  const humidityRangeInvalid = hmin !== null && hmax !== null && hmin >= hmax;
+  const temperatureErrorFromValues =
+    tmin !== null && tmax !== null ? validateTemperatureThresholds(tmin, tmax) : null;
+  const humidityErrorFromValues =
+    hmin !== null && hmax !== null ? validateHumidityThresholds(hmin, hmax) : null;
   const temperatureError = temperatureMissing
     ? "Enter valid numbers for both temperature limits."
-    : temperatureRangeInvalid
-      ? THRESHOLD_RANGE_ERRORS.temperature
-      : null;
+    : temperatureErrorFromValues;
   const humidityError = humidityMissing
     ? "Enter valid numbers for both humidity limits."
-    : humidityRangeInvalid
-      ? THRESHOLD_RANGE_ERRORS.humidity
-      : null;
+    : humidityErrorFromValues;
 
   const invalidFields: Partial<Record<FieldKey, boolean>> = {};
-  if (tmin === null || temperatureRangeInvalid) invalidFields.tmin = true;
-  if (tmax === null || temperatureRangeInvalid) invalidFields.tmax = true;
-  if (hmin === null || humidityRangeInvalid) invalidFields.hmin = true;
-  if (hmax === null || humidityRangeInvalid) invalidFields.hmax = true;
+  if (
+    tmin === null ||
+    temperatureErrorFromValues === THRESHOLD_RANGE_ERRORS.temperature ||
+    (tmin !== null && tmin <= THRESHOLD_LIMITS.temperatureMinExclusive)
+  ) {
+    invalidFields.tmin = true;
+  }
+  if (
+    tmax === null ||
+    temperatureErrorFromValues === THRESHOLD_RANGE_ERRORS.temperature ||
+    (tmax !== null && tmax >= THRESHOLD_LIMITS.temperatureMaxExclusive)
+  ) {
+    invalidFields.tmax = true;
+  }
+  if (
+    hmin === null ||
+    humidityErrorFromValues === THRESHOLD_RANGE_ERRORS.humidity ||
+    (hmin !== null && hmin < THRESHOLD_LIMITS.humidityMinInclusive)
+  ) {
+    invalidFields.hmin = true;
+  }
+  if (
+    hmax === null ||
+    humidityErrorFromValues === THRESHOLD_RANGE_ERRORS.humidity ||
+    (hmax !== null && hmax > THRESHOLD_LIMITS.humidityMaxInclusive)
+  ) {
+    invalidFields.hmax = true;
+  }
 
   const validation = { invalidFields, temperatureError, humidityError };
   if (

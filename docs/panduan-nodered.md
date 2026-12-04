@@ -34,7 +34,7 @@ ID perangkat berbeda.
 |---|---|---|
 | **Data sensor** | `andaliman/+/data` | Memvalidasi ID perangkat, suhu, dan kelembapan; menulis measurement `environment`; mengirim peringatan saat suhu/kelembapan keluar dari batas dan satu notifikasi saat pulih. |
 | **Status aktuator** | `andaliman/+/state` | Memvalidasi ID dan mode; menormalkan status relay ke integer 0/1; menulis `actuator_state`; memberi kabar saat sensor masuk/pulih dari SAFE otomatis dan saat status salah satu output relay berubah. |
-| **Threshold untuk notifikasi** | `andaliman/+/cmd/threshold` | Mengikuti nilai threshold retained dari dashboard agar peringatan Telegram memakai batas yang sama. Sebelum nilai diterima, flow memakai nilai awal firmware: 18–24 °C dan 70–85%. |
+| **Threshold untuk notifikasi** | `andaliman/+/cmd/threshold` | Mengikuti nilai threshold retained dari dashboard agar peringatan Telegram memakai batas yang sama. Flow menolak nilai di luar `-40 < tmin < tmax < 85 °C` dan `0 <= hmin < hmax <= 100%`. Sebelum nilai diterima, flow memakai nilai awal firmware: 18–24 °C dan 70–85%. |
 | **Status Wi-Fi** | `andaliman/+/wifi` | Membersihkan teks dan status hasil; menulis `wifi_state`. |
 | **Hasil scan Wi-Fi** | `andaliman/+/wifi/scan` | Memvalidasi daftar jaringan dan membatasi isinya; menulis `wifi_scan`. |
 

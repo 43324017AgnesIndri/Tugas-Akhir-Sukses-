@@ -3,7 +3,7 @@ import { getServerAuth } from "@/lib/auth-server";
 import { DEVICE_ID } from "@/lib/influx";
 import { cmdTopic, publishCommand } from "@/lib/mqtt";
 import type { Thresholds } from "@/lib/types";
-import { THRESHOLD_RANGE_ERRORS } from "@/lib/threshold-validation";
+import { validateThresholdValues } from "@/lib/threshold-validation";
 
 interface DbRow {
   updated_at?: string | null;
@@ -55,14 +55,11 @@ export async function PUT(request: Request) {
   if ([v.tmin, v.tmax, v.hmin, v.hmax].some((n) => !Number.isFinite(n))) {
     return NextResponse.json({ error: "All values must be numbers." }, { status: 400 });
   }
-  const rangeErrors = [];
-  if (v.tmin >= v.tmax) {
-    rangeErrors.push(THRESHOLD_RANGE_ERRORS.temperature);
-  }
-  if (v.hmin >= v.hmax) {
-    rangeErrors.push(THRESHOLD_RANGE_ERRORS.humidity);
-  }
-  if (rangeErrors.length) return NextResponse.json({ error: rangeErrors.join(" ") }, { status: 400 });
+  const validation = validateThresholdValues(v);
+  const errors = [validation.temperatureError, validation.humidityError].filter(
+    (error): error is string => error !== null
+  );
+  if (errors.length) return NextResponse.json({ error: errors.join(" ") }, { status: 400 });
 
   const { data, error } = await auth.supabase
     .from("thresholds")
