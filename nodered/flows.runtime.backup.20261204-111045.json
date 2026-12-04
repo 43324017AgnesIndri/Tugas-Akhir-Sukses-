@@ -1,0 +1,300 @@
+[
+    {
+        "id": "tab_andaliman",
+        "type": "tab",
+        "label": "Andaliman Storage",
+        "disabled": false,
+        "info": "ESP32 -> MQTT -> InfluxDB. Lihat docs/topik-mqtt-dan-wiring.md."
+    },
+    {
+        "id": "broker_mqtt",
+        "type": "mqtt-broker",
+        "name": "Broker Mosquitto",
+        "broker": "mosquitto",
+        "port": "1883",
+        "clientid": "nodered-andaliman",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "note_1",
+        "type": "comment",
+        "z": "tab_andaliman",
+        "name": "Atur login broker dan environment InfluxDB",
+        "info": "Dengan Docker Compose, broker adalah mosquitto:1883. Isi username dan password pada tab Security di konfigurasi Broker Mosquitto, lalu Deploy.\n\nAtur INFLUX_ORG, INFLUX_BUCKET, dan INFLUX_TOKEN di nodered/.env. INFLUX_URL diatur Compose ke http://host.docker.internal:8086. Nilai org, bucket, dan token harus sama dengan dashboard.",
+        "x": 330,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "in_data",
+        "type": "mqtt in",
+        "z": "tab_andaliman",
+        "name": "Data sensor",
+        "topic": "andaliman/+/data",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "broker_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 140,
+        "wires": [
+            [
+                "fn_data"
+            ]
+        ]
+    },
+    {
+        "id": "in_state",
+        "type": "mqtt in",
+        "z": "tab_andaliman",
+        "name": "Status aktuator",
+        "topic": "andaliman/+/state",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "broker_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 220,
+        "wires": [
+            [
+                "fn_state"
+            ]
+        ]
+    },
+    {
+        "id": "fn_data",
+        "type": "function",
+        "z": "tab_andaliman",
+        "name": "Data -> Line Protocol",
+        "func": "// Pesan MQTT: andaliman/<device>/data  {\"suhu\":21.3,\"kelembapan\":73.4}\n// Hasil: baris Line Protocol untuk measurement \"environment\" (sama dengan yang dibaca dashboard).\n// Timestamp milidetik menjaga beberapa pesan dalam detik yang sama tetap menjadi titik terpisah.\nconst dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id tidak valid: \" + dev); return null; }\n\nconst p = msg.payload || {};\nconst t = Number(p.suhu);\nconst h = Number(p.kelembapan);\nif (!Number.isFinite(t) || !Number.isFinite(h)) { node.warn(\"data tidak valid: \" + JSON.stringify(p)); return null; }\n\nmsg.lp = `environment,device_id=${dev} suhu=${t},kelembapan=${h} ${Date.now()}`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 140,
+        "wires": [
+            [
+                "fn_write"
+            ]
+        ]
+    },
+    {
+        "id": "fn_state",
+        "type": "function",
+        "z": "tab_andaliman",
+        "name": "Status -> Line Protocol",
+        "func": "// Pesan MQTT: andaliman/<device>/state {status relay, mode, safe_reason}\n// Hasil: baris Line Protocol untuk measurement \"actuator_state\".\n// Angka ditulis dengan akhiran \"i\" agar tipenya sama dengan data contoh dari seed-influx.mjs.\nconst dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id tidak valid: \" + dev); return null; }\n\nconst p = msg.payload || {};\nconst on = (v) => (v === 1 || v === true || v === \"1\" ? 1 : 0);\nconst mode = String(p.mode || \"\").toUpperCase();\nif (![\"AUTO\", \"MANUAL\", \"SAFE\"].includes(mode)) { node.warn(\"mode tidak dikenal: \" + p.mode); return null; }\nconst safeReason = [\"sensor_gagal\", \"dipilih_pengguna\"].includes(p.safe_reason) ? p.safe_reason : \"\";\n\nmsg.lp = `actuator_state,device_id=${dev} kompresor=${on(p.kompresor)}i,buzzer=${on(p.buzzer)}i,fan=${on(p.fan)}i,mist=${on(p.mist)}i,mode=\"${mode}\",safe_reason=\"${safeReason}\" ${Date.now()}`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 220,
+        "wires": [
+            [
+                "fn_write"
+            ]
+        ]
+    },
+    {
+        "id": "fn_write",
+        "type": "function",
+        "z": "tab_andaliman",
+        "name": "Siapkan tulis InfluxDB",
+        "func": "// Menyiapkan permintaan HTTP ke InfluxDB 2.x (/api/v2/write).\n// Pengaturan dibaca dari environment Node-RED supaya token tidak tersimpan di file alur ini.\nconst url = env.get(\"INFLUX_URL\");\nconst org = env.get(\"INFLUX_ORG\");\nconst bucket = env.get(\"INFLUX_BUCKET\");\nconst token = env.get(\"INFLUX_TOKEN\");\nif (!url || !org || !bucket || !token) {\n  node.error(\"INFLUX_URL, INFLUX_ORG, INFLUX_BUCKET, INFLUX_TOKEN belum diatur di environment Node-RED\", msg);\n  return null;\n}\n\nmsg.url = url.replace(/\\/$/, \"\") + \"/api/v2/write?org=\" + encodeURIComponent(org) +\n          \"&bucket=\" + encodeURIComponent(bucket) + \"&precision=ms\";\nmsg.method = \"POST\";\nmsg.headers = { \"Authorization\": \"Token \" + token, \"Content-Type\": \"text/plain; charset=utf-8\" };\nmsg.payload = msg.lp;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 180,
+        "wires": [
+            [
+                "http_write"
+            ]
+        ]
+    },
+    {
+        "id": "http_write",
+        "type": "http request",
+        "z": "tab_andaliman",
+        "name": "Tulis ke InfluxDB",
+        "method": "use",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 890,
+        "y": 180,
+        "wires": [
+            [
+                "sw_status"
+            ]
+        ]
+    },
+    {
+        "id": "sw_status",
+        "type": "switch",
+        "z": "tab_andaliman",
+        "name": "Bukan 204?",
+        "property": "statusCode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "neq",
+                "v": "204",
+                "vt": "num"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1090,
+        "y": 180,
+        "wires": [
+            [
+                "dbg_err"
+            ]
+        ]
+    },
+    {
+        "id": "dbg_err",
+        "type": "debug",
+        "z": "tab_andaliman",
+        "name": "Gagal menulis ke InfluxDB",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1300,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "in_wifi",
+        "type": "mqtt in",
+        "z": "tab_andaliman",
+        "name": "Status Wi-Fi",
+        "topic": "andaliman/+/wifi",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "broker_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 300,
+        "wires": [
+            [
+                "fn_wifi"
+            ]
+        ]
+    },
+    {
+        "id": "in_scan",
+        "type": "mqtt in",
+        "z": "tab_andaliman",
+        "name": "Hasil scan Wi-Fi",
+        "topic": "andaliman/+/wifi/scan",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "broker_mqtt",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 380,
+        "wires": [
+            [
+                "fn_scan"
+            ]
+        ]
+    },
+    {
+        "id": "fn_wifi",
+        "type": "function",
+        "z": "tab_andaliman",
+        "name": "Wi-Fi -> Line Protocol",
+        "func": "// Pesan MQTT: andaliman/<device>/wifi\n//   {\"connected\":1,\"ssid\":\"Rumah\",\"rssi\":-55,\"ip\":\"192.168.1.50\",\"hasil\":\"ok\",\"target\":\"Rumah\",\"id\":\"ab12cd34\"}\n// Hasil: measurement \"wifi_state\". `hasil`, `target`, `id` = hasil percobaan ganti Wi-Fi terakhir dari dashboard.\nconst dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id tidak valid: \" + dev); return null; }\n\nconst esc = (s) => String(s == null ? \"\" : s).replace(/[\\u0000-\\u001f]/g, \" \").replace(/\\\\/g, \"\\\\\\\\\").replace(/\"/g, '\\\\\"');\nconst p = msg.payload || {};\nconst bulat = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : 0);\nconst hasil = [\"ok\", \"gagal_wifi\", \"gagal_broker\"].includes(p.hasil) ? p.hasil : \"\";\nconst conn = p.connected === 1 || p.connected === true ? 1 : 0;\n\n// Angka ditulis dengan akhiran \"i\" (integer); teks di dalam tanda kutip dengan karakter khusus di-escape.\nmsg.lp = `wifi_state,device_id=${dev} connected=${conn}i,rssi=${bulat(p.rssi)}i,ssid=\"${esc(p.ssid)}\",ip=\"${esc(p.ip)}\",hasil=\"${hasil}\",target=\"${esc(p.target)}\",id=\"${esc(p.id)}\"`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 300,
+        "wires": [
+            [
+                "fn_write"
+            ]
+        ]
+    },
+    {
+        "id": "fn_scan",
+        "type": "function",
+        "z": "tab_andaliman",
+        "name": "Scan Wi-Fi -> Line Protocol",
+        "func": "// Pesan MQTT: andaliman/<device>/wifi/scan\n//   {\"id\":\"ab12cd34\",\"networks\":[{\"s\":\"Rumah\",\"r\":-50,\"x\":1}, ...]}\n// Hasil: measurement \"wifi_scan\". Daftar jaringan disimpan sebagai satu teks JSON (dibaca dashboard).\nconst dev = String(msg.topic).split(\"/\")[1];\nif (!/^[A-Za-z0-9_-]+$/.test(dev)) { node.warn(\"device_id tidak valid: \" + dev); return null; }\n\nconst esc = (s) => String(s == null ? \"\" : s).replace(/[\\u0000-\\u001f]/g, \" \").replace(/\\\\/g, \"\\\\\\\\\").replace(/\"/g, '\\\\\"');\nconst p = msg.payload || {};\nif (!Array.isArray(p.networks)) { node.warn(\"daftar jaringan tidak valid\"); return null; }\nconst daftar = p.networks.slice(0, 20)\n  .filter((n) => n && typeof n.s === \"string\" && n.s.length > 0)\n  .map((n) => ({ s: n.s.slice(0, 32), r: Math.trunc(Number(n.r)) || 0, x: n.x ? 1 : 0 }));\n\nmsg.lp = `wifi_scan,device_id=${dev} networks=\"${esc(JSON.stringify(daftar))}\",id=\"${esc(p.id)}\"`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 380,
+        "wires": [
+            [
+                "fn_write"
+            ]
+        ]
+    }
+]
