@@ -168,14 +168,6 @@
             accent="temperature"
             loading={d.loading}
             countUp
-            range={{
-              current: r?.t ?? null,
-              min: th.tmin,
-              max: th.tmax,
-              scaleMin: 0,
-              scaleMax: 40,
-              unit: "°C",
-            }}
           />
           <StatCard
             label="Humidity"
@@ -186,14 +178,6 @@
             accent="humidity"
             loading={d.loading}
             countUp
-            range={{
-              current: r?.h ?? null,
-              min: th.hmin,
-              max: th.hmax,
-              scaleMin: 0,
-              scaleMax: 100,
-              unit: "%",
-            }}
           />
           <StatCard
             label="Device Status"
