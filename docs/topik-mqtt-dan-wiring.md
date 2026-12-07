@@ -139,6 +139,7 @@ Setelah berhasil, portal setup dimatikan dan ESP32 kembali memakai Wi-Fi baru. P
 | SCL (SHT31, LCD) | 22 |
 
 - SHT31 diberi daya 3,3 V.
+- SHT31 mendukung alamat I2C 0x44 atau 0x45; firmware secara otomatis memindai keduanya.
 - Modul relay umumnya aktif LOW (`RELAY_ACTIVE_LOW 1`). Uji dulu tanpa beban: jika relay menyala saat seharusnya mati, ubah ke 0.
 - Beban AC kompresor dan mist maker dipasang lewat kontak relay dengan kabel dan pengaman yang sesuai arus beban.
 
