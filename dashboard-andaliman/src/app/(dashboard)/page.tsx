@@ -12,7 +12,7 @@
   import { useApi } from "@/hooks/useApi";
   import RangeTabs from "@/components/RangeTabs";
   import type { HistoryRange, StatusInfo } from "@/lib/types";
-  import { fmt, getStatus, RANGES } from "@/lib/utils";
+  import { fmt, getStatus, HISTORY_POLL_MS, RANGES } from "@/lib/utils";
 
   const NO_DATA: StatusInfo = { label: "No data yet", severity: "in" };
   const CHART_RANGES: HistoryRange[] = ["1h", "6h", "24h", "7d", "30d"];
@@ -201,7 +201,9 @@
         <div className="dashboard-grid">
           <section className="dashboard-chart">
             <div className="chart-toolbar">
-              <span className="muted">Chart range:</span>
+              <span className="muted">
+                Chart range (auto-updates every {HISTORY_POLL_MS[chartRange] / 1000}s):
+              </span>
               <RangeTabs value={chartRange} onChange={setChartRange} options={CHART_RANGES} />
             </div>
             <EnvChart data={d.history} title={`Temperature and humidity (last ${chartRangeLabel})`} />

@@ -12,7 +12,7 @@
     HistoryRange,
     Thresholds,
   } from "@/lib/types";
-  import { ACTUATORS_OFF, DEFAULT_THRESHOLDS, severityFromStatus, toChartPoints } from "@/lib/utils";
+  import { ACTUATORS_OFF, DEFAULT_THRESHOLDS, HISTORY_POLL_MS, severityFromStatus, toChartPoints } from "@/lib/utils";
   import { THRESHOLD_RANGE_ERRORS } from "@/lib/threshold-validation";
 
   const tanggal = (iso: string) =>
@@ -83,7 +83,7 @@
         }
       };
       void load();
-      const id = setInterval(load, 30000);
+      const id = setInterval(load, HISTORY_POLL_MS[historyRange]);
       return () => {
         alive = false;
         clearInterval(id);

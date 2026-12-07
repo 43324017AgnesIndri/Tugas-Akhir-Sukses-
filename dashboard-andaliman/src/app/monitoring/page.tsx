@@ -16,6 +16,7 @@ import type {
 import {
   DEFAULT_THRESHOLDS,
   ACTUATORS_OFF,
+  HISTORY_POLL_MS,
   RANGES,
   fmt,
   getStatus,
@@ -37,7 +38,7 @@ export default function MonitoringPage() {
   const thr = useApi<{ thresholds: Thresholds }>("/api/threshold");
   const hist = useApi<{ points: HistoryPoint[] }>(
     `/api/history?range=${range}`,
-    30000
+    HISTORY_POLL_MS[range]
   );
 
   const d = dash.data;
@@ -133,7 +134,7 @@ export default function MonitoringPage() {
         style={{ marginBottom: 12 }}
       >
         <span className="muted">
-          Chart and statistics range:
+          Chart and statistics range (auto-updates every {HISTORY_POLL_MS[range] / 1000}s):
         </span>
 
         <RangeTabs

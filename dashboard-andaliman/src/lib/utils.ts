@@ -34,6 +34,14 @@ export function getStatus(v: number, min: number, max: number): StatusInfo {
 // Nilai awal threshold sebelum data dari database selesai dimuat
 export const DEFAULT_THRESHOLDS: Thresholds = { tmin: 18, tmax: 24, hmin: 70, hmax: 85 };
 
+export const HISTORY_POLL_MS: Record<HistoryRange, number> = {
+  "1h": 5000,
+  "6h": 5000,
+  "24h": 10000,
+  "7d": 30000,
+  "30d": 30000,
+};
+
 // Warna lencana alarm berdasarkan teks status
 export function severityFromStatus(status: string): Severity {
   const s = status.toLowerCase();
