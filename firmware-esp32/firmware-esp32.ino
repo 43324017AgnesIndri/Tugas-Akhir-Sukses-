@@ -23,7 +23,7 @@
 #include "mqtt_client.h"
 #include "wifi_manager.h"
 #if USE_LCD
-  #include "display.h"
+#include "display.h"
 #endif
 
 static ControlLogic control(ControlSettings{HIST_SUHU, HIST_LEMBAP, KOMPRESOR_MIN_OFF_MS, SENSOR_GAGAL_BATAS,
@@ -97,7 +97,7 @@ void setup() {
   control.begin(millis(), muatThreshold());
 
 #if USE_LCD
-  if (!displayBegin()) Serial.println("[LCD] periksa VCC, GND, SDA/SCL, dan alamat backpack");
+  displayBegin();
 #endif
 
   wifiMuat();   // Wi-Fi terakhir yang dipilih dari dashboard (atau yang di config.h)
