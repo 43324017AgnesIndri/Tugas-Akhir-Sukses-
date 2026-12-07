@@ -33,7 +33,7 @@ membaca riwayat dari InfluxDB dan menerbitkan perintah melalui broker.
 ## 2. Alur pesan pada proyek
 
 ```text
-SHT40 -> ESP32 --data/state--> Mosquitto --> Node-RED --> InfluxDB --> Dashboard
+SHT31 -> ESP32 --data/state--> Mosquitto --> Node-RED --> InfluxDB --> Dashboard
                                   ^                                |
                                   +-------- perintah MQTT <--------+
 ```
