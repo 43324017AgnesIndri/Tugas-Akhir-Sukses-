@@ -95,7 +95,7 @@ export default function KontrolPage() {
                 <td>
                   The ESP32 controls the compressor, fan, and mist maker based on
                   the temperature and humidity thresholds. The buzzer sounds if
-                  either reading remains outside its threshold.
+                  either reading stays outside its threshold for one minute.
                 </td>
               </tr>
 
@@ -111,7 +111,9 @@ export default function KontrolPage() {
                 <td>SAFE</td>
                 <td>
                   Safe mode: all actuators are turned off. If a sensor reading
-                  fails, the ESP32 enters this mode and the buzzer sounds.
+                  fails five consecutive readings, the ESP32 enters this mode
+                  and the buzzer sounds if the sensor fault persists for one
+                  minute.
                 </td>
               </tr>
             </tbody>

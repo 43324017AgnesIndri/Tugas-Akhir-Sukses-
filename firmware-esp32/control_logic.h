@@ -103,9 +103,9 @@ class ControlLogic {
     switch (mode()) {
       case MODE_SAFE:
         if (autoSafe_) {
-          // SAFE karena sensor rusak: semua mati, tetapi buzzer berbunyi supaya terdengar ada masalah
+          // SAFE karena sensor rusak: beri waktu sensor pulih sebelum alarm berbunyi
           abnormal_ = true;
-          want[ACT_BUZZER] = alarmBuzzer(now, true, true);
+          want[ACT_BUZZER] = alarmBuzzer(now, true);
         } else {
           // SAFE pilihan pengguna: semua mati, termasuk buzzer
           abnormal_ = false;
@@ -121,7 +121,7 @@ class ControlLogic {
         if (sensorOk) {
           autoDesired(t, h, want);
           abnormal_ = diLuarThreshold(t, h);
-          want[ACT_BUZZER] = alarmBuzzer(now, abnormal_, false);
+          want[ACT_BUZZER] = alarmBuzzer(now, abnormal_);
         } else {
           // Gagal baca sesaat (belum sampai batas): tahan keadaan terakhir
           for (int i = 0; i < ACT_COUNT; i++) want[i] = out_[i];
@@ -170,8 +170,8 @@ class ControlLogic {
   }
 
   // Mengembalikan true jika buzzer harus berbunyi.
-  // kondisi = ada masalah saat ini; segera = bunyi tanpa menunggu buzzerTundaMs (sensor rusak).
-  bool alarmBuzzer(uint32_t now, bool kondisi, bool segera) {
+  // Semua kondisi alarm harus bertahan selama buzzerTundaMs sebelum berbunyi.
+  bool alarmBuzzer(uint32_t now, bool kondisi) {
     if (!kondisi) {
       alarmReset();
       return false;
@@ -183,7 +183,7 @@ class ControlLogic {
     if (buzzerDiam_) return false;  // sudah diam otomatis; menunggu kondisi normal dulu
 
     if (!buzzerBunyi_) {
-      if (segera || (uint32_t)(now - alarmSejak_) >= cfg_.buzzerTundaMs) {
+      if ((uint32_t)(now - alarmSejak_) >= cfg_.buzzerTundaMs) {
         buzzerBunyi_ = true;
         buzzerMulai_ = now;
       } else {

@@ -70,17 +70,25 @@ ulang oleh dashboard.
 ## 3. Alur kontrol: dashboard ke ESP32
 
 1. Pengguna login. API dashboard memeriksa sesi Supabase dan role dari profil.
-2. Untuk aksi admin, API memvalidasi isi perintah dan hak admin.
+2. Untuk aksi admin, API memvalidasi isi perintah dan hak admin, lalu memastikan
+   status kontrol ESP32 yang tersimpan di InfluxDB masih baru (maksimal 30
+   detik). Perintah ON/OFF hanya diterima jika mode terakhir yang dilaporkan
+   adalah MANUAL.
 3. API dashboard menerbitkan JSON ke Mosquitto melalui koneksi MQTT server
-   dashboard.
+   dashboard. Respons sukses berarti broker menerima pesan, bukan konfirmasi
+   bahwa aktuator fisik sudah bekerja.
 4. Mosquitto meneruskan pesan ke ESP32 yang berlangganan pada topik perintah.
 5. Firmware memvalidasi nilai perintah, menerapkan mode/aksi sesuai aturan
    kontrol, lalu menerbitkan laporan status aktuator.
 6. Node-RED menyimpan laporan status itu di InfluxDB; dashboard membacanya pada
    polling berikutnya.
 
-Perintah mode dan aktuator tidak retained. Jika ESP32 offline ketika perintah
-diterbitkan, broker tidak menyimpan perintah untuk dikirim kemudian.
+Perintah mode dan aktuator tidak retained. Jika status perangkat offline atau
+belum ada laporan state baru, API menolak perintah; jika koneksi terputus tepat
+setelah pemeriksaan, broker tetap tidak menyimpan perintah untuk dikirim
+kemudian. Tunggu laporan `state` terbaru untuk memastikan mode/output sudah
+berubah. Status relay hanya menunjukkan keluaran firmware, bukan umpan balik
+bahwa beban fisik benar-benar aktif.
 
 ### Mengubah threshold
 

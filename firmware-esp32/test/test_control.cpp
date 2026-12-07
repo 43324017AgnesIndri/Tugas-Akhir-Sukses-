@@ -162,72 +162,74 @@ int main() {
   }
 
 
-  // 12) Buzzer: bunyi hanya jika kondisi abnormal bertahan, lalu diam otomatis
+  // 12) Buzzer: kondisi di luar threshold harus bertahan, lalu diam otomatis
   {
     ControlLogic c = baru(0);
-    c.update(40000, true, 25.0f, 78.0f);   // suhu di atas tmax mulai di detik 40
+    c.update(40000, true, 41.0f, 59.0f);   // kondisi alarm mulai di detik 40
     CEK(c.kondisiAbnormal(), "kondisi abnormal terdeteksi");
     CEK(!c.out(ACT_BUZZER), "buzzer belum bunyi saat kondisi baru muncul");
-    c.update(99000, true, 25.0f, 78.0f);
+    c.update(99000, true, 41.0f, 59.0f);
     CEK(!c.out(ACT_BUZZER), "buzzer belum bunyi di detik 59 (tunda 60 detik)");
-    c.update(100000, true, 25.0f, 78.0f);
+    c.update(100000, true, 41.0f, 59.0f);
     CEK(c.out(ACT_BUZZER), "buzzer bunyi setelah abnormal 60 detik");
-    c.update(219000, true, 25.0f, 78.0f);
+    c.update(219000, true, 41.0f, 59.0f);
     CEK(c.out(ACT_BUZZER), "buzzer masih bunyi di detik 119 sejak mulai");
-    c.update(220000, true, 25.0f, 78.0f);
+    c.update(220000, true, 41.0f, 59.0f);
     CEK(!c.out(ACT_BUZZER), "buzzer diam otomatis setelah 120 detik");
-    c.update(400000, true, 25.0f, 78.0f);
+    c.update(400000, true, 41.0f, 59.0f);
     CEK(!c.out(ACT_BUZZER) && c.kondisiAbnormal(), "tetap diam selama kondisi belum normal");
     c.update(401000, true, 21.0f, 78.0f);
     CEK(!c.kondisiAbnormal(), "kondisi normal: tanda abnormal hilang");
-    c.update(402000, true, 25.0f, 78.0f);
-    c.update(461999, true, 25.0f, 78.0f);
+    c.update(402000, true, 41.0f, 59.0f);
+    c.update(461999, true, 41.0f, 59.0f);
     CEK(!c.out(ACT_BUZZER), "abnormal lagi: menunggu tunda 60 detik dari awal");
-    c.update(462000, true, 25.0f, 78.0f);
+    c.update(462000, true, 41.0f, 59.0f);
     CEK(c.out(ACT_BUZZER), "abnormal lagi: bunyi lagi setelah 60 detik");
   }
 
-  // 13) Buzzer mati lebih awal jika kondisi kembali normal; semua jenis pelanggaran dihitung
+  // 13) Semua kondisi di luar threshold memicu alarm; kondisi tepat di batas tetap normal
   {
-    ControlLogic c = baru(0);
-    c.update(40000, true, 21.0f, 60.0f);   // kelembapan di bawah hmin
-    c.update(100000, true, 21.0f, 60.0f);
-    CEK(c.out(ACT_BUZZER), "buzzer bunyi untuk kelembapan rendah");
-    c.update(101000, true, 21.0f, 78.0f);
-    CEK(!c.out(ACT_BUZZER), "buzzer mati saat kelembapan kembali normal");
+    const float suhu[] = {17.0f, 25.0f, 21.0f, 21.0f};
+    const float lembap[] = {78.0f, 78.0f, 69.0f, 86.0f};
+    const char* pesan[] = {"suhu rendah", "suhu tinggi", "kelembapan rendah", "kelembapan tinggi"};
+    for (int i = 0; i < 4; i++) {
+      ControlLogic c = baru(0);
+      c.update(0, true, suhu[i], lembap[i]);
+      c.update(59999, true, suhu[i], lembap[i]);
+      CEK(!c.out(ACT_BUZZER), "alarm menunggu kondisi abnormal 60 detik");
+      c.update(60000, true, suhu[i], lembap[i]);
+      CEK(c.out(ACT_BUZZER), pesan[i]);
+    }
 
-    ControlLogic d = baru(0);
-    d.update(40000, true, 15.0f, 78.0f);   // suhu di bawah tmin (tidak ada pemanas)
-    d.update(100000, true, 15.0f, 78.0f);
-    CEK(d.out(ACT_BUZZER), "buzzer bunyi untuk suhu di bawah tmin");
-
-    ControlLogic e = baru(0);
-    e.update(40000, true, 21.0f, 90.0f);   // kelembapan di atas hmax
-    e.update(100000, true, 21.0f, 90.0f);
-    CEK(e.out(ACT_BUZZER) && e.out(ACT_FAN), "buzzer dan fan untuk kelembapan di atas hmax");
+    ControlLogic batas = baru(0);
+    batas.update(0, true, 18.0f, 70.0f);
+    batas.update(60000, true, 24.0f, 85.0f);
+    CEK(!batas.out(ACT_BUZZER), "nilai tepat pada batas tidak memicu buzzer");
   }
 
-  // 14) Sensor rusak: SAFE otomatis, buzzer langsung bunyi, lalu diam saat sensor pulih
+  // 14) Sensor gagal saat boot: SAFE otomatis, buzzer menunggu, lalu mati saat sensor pulih
   {
     ControlLogic c = baru(0);
-    c.update(40000, true, 21.0f, 78.0f);
-    for (int i = 1; i <= 4; i++) c.update(40000 + i * 1000, false, NAN, NAN);
-    CEK(!c.out(ACT_BUZZER), "4 kali gagal: buzzer belum bunyi");
-    c.update(45000, false, NAN, NAN);
-    CEK(c.mode() == MODE_SAFE && c.out(ACT_BUZZER), "SAFE otomatis: buzzer langsung bunyi");
+    for (int i = 0; i < 5; i++) c.update(i * 2000, false, NAN, NAN);
+    CEK(c.mode() == MODE_SAFE, "5 kali gagal sejak boot: masuk SAFE otomatis");
+    CEK(!c.out(ACT_BUZZER), "baru masuk SAFE: buzzer belum langsung bunyi");
     CEK(!c.out(ACT_KOMPRESOR) && !c.out(ACT_FAN) && !c.out(ACT_MIST), "SAFE otomatis: aktuator lain mati");
-    c.update(46000, true, 21.0f, 78.0f);
+    c.update(67999, false, NAN, NAN);
+    CEK(!c.out(ACT_BUZZER), "gangguan sensor belum bertahan 60 detik: buzzer tetap mati");
+    c.update(68000, false, NAN, NAN);
+    CEK(c.out(ACT_BUZZER), "gangguan sensor menetap 60 detik: buzzer berbunyi");
+    c.update(69000, true, 21.0f, 78.0f);
     CEK(c.mode() == MODE_AUTO && !c.out(ACT_BUZZER), "sensor pulih: buzzer mati");
   }
 
   // 15) SAFE pilihan pengguna membungkam buzzer; MANUAL mengendalikan buzzer langsung
   {
     ControlLogic c = baru(0);
-    c.update(40000, true, 25.0f, 78.0f);
-    c.update(100000, true, 25.0f, 78.0f);
+    c.update(40000, true, 41.0f, 59.0f);
+    c.update(100000, true, 41.0f, 59.0f);
     CEK(c.out(ACT_BUZZER), "persiapan: buzzer bunyi");
     c.setMode(MODE_SAFE);
-    c.update(101000, true, 25.0f, 78.0f);
+    c.update(101000, true, 41.0f, 59.0f);
     CEK(!c.out(ACT_BUZZER), "SAFE pilihan pengguna: buzzer mati");
 
     ControlLogic m = baru(0);

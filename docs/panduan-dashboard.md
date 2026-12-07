@@ -141,8 +141,9 @@ scan lewat broker saat perangkat tidak tersambung.
 4. Untuk status broker, pastikan Mosquitto berjalan dan `MQTT_URL`,
    `MQTT_USERNAME`, serta `MQTT_PASSWORD` dapat digunakan oleh server dashboard.
 5. Untuk kontrol, pastikan ESP32 tersambung ke broker dan laporan statusnya
-   masih baru. Pesan error di dashboard biasanya memberi petunjuk apakah
-   kegagalan berasal dari login, InfluxDB, atau broker.
+   masih baru. Perintah aktuator hanya dapat dikirim saat mode MANUAL. Respons
+   sukses berarti broker menerima perintah; tunggu laporan state terbaru untuk
+   memeriksa perubahan mode/output.
 6. Untuk pengelolaan user, periksa `SUPABASE_SERVICE_ROLE_KEY` di sisi server.
    Jangan mengirim key tersebut ke browser atau membagikannya.
 

@@ -73,9 +73,9 @@
 #define SENSOR_GAGAL_BATAS   5
 
 // ===== Buzzer =====
-// Buzzer bunyi jika suhu/kelembapan di luar threshold selama BUZZER_TUNDA_MS (memberi waktu
-// kompresor/mist bekerja dulu), dan otomatis diam setelah BUZZER_MAKS_MS agar tidak bunyi terus.
-// Jika sensor rusak, buzzer langsung bunyi.
+// Alarm suhu/kelembapan di luar threshold atau kegagalan sensor yang menetap menunggu
+// BUZZER_TUNDA_MS sebelum berbunyi.
+// Buzzer otomatis diam setelah BUZZER_MAKS_MS; ini juga mencegah bunyi sesaat saat perangkat boot.
 #define BUZZER_TUNDA_MS      60000UL
 #define BUZZER_MAKS_MS      120000UL
 

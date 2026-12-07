@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { getServerAuth } from "@/lib/auth-server";
-import { DEVICE_ID } from "@/lib/influx";
+import { DEVICE_ID, ONLINE_WITHIN_MS, q, queryRows } from "@/lib/influx";
 import { cmdTopic, publishCommand } from "@/lib/mqtt";
 import type { ActuatorKey, Mode } from "@/lib/types";
 import { ACTUATORS, MODES } from "@/lib/utils";
+
+interface StateRow {
+  _field: string;
+  _value: number | string | boolean;
+  _time: string;
+}
 
 const MODE_KEYS: readonly string[] = MODES.map((mode) => mode.key);
 const NAMA_AKTUATOR = Object.fromEntries(ACTUATORS.map((actuator) => [actuator.key, actuator.nama])) as Record<
@@ -12,6 +18,7 @@ const NAMA_AKTUATOR = Object.fromEntries(ACTUATORS.map((actuator) => [actuator.k
 >;
 const isActuator = (value: unknown): value is ActuatorKey => ACTUATORS.some((actuator) => actuator.key === value);
 const isMode = (value: unknown): value is Mode => typeof value === "string" && MODE_KEYS.includes(value);
+const pick = (rows: StateRow[], field: string) => rows.find((row) => row._field === field);
 
 export async function POST(req: Request) {
   const auth = await getServerAuth();
@@ -45,6 +52,45 @@ export async function POST(req: Request) {
     detail = body.state ? "ON" : "OFF";
   } else {
     return NextResponse.json({ error: "Invalid command." }, { status: 400 });
+  }
+
+  let state: StateRow[];
+  try {
+    state = await queryRows<StateRow>((bucket) => `
+      from(bucket: ${q(bucket)})
+        |> range(start: -7d)
+        |> filter(fn: (r) => r._measurement == "actuator_state" and r.device_id == ${q(DEVICE_ID)})
+        |> last()
+    `);
+  } catch (error) {
+    console.error("[api/control] device state:", error);
+    return NextResponse.json(
+      { error: "Unable to verify the device state. Check that Node-RED and InfluxDB are running." },
+      { status: 502 }
+    );
+  }
+
+  const modeRow = pick(state, "mode");
+  const stateUpdatedMs = modeRow ? new Date(modeRow._time).getTime() : null;
+  const currentMode = String(modeRow?._value ?? "").toUpperCase();
+  const now = Date.now();
+  if (
+    stateUpdatedMs === null ||
+    !Number.isFinite(stateUpdatedMs) ||
+    now < stateUpdatedMs ||
+    now - stateUpdatedMs >= ONLINE_WITHIN_MS ||
+    !isMode(currentMode)
+  ) {
+    return NextResponse.json(
+      { error: "The device is offline or has not reported its current control state. No command was sent." },
+      { status: 409 }
+    );
+  }
+  if (body.type === "actuator" && currentMode !== "MANUAL") {
+    return NextResponse.json(
+      { error: "Switch the device to MANUAL mode before controlling an actuator. No command was sent." },
+      { status: 409 }
+    );
   }
 
   try {

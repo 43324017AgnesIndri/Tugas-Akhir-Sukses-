@@ -26,9 +26,11 @@ GPIO di atas hanya usulan; ubah di `config.h` bila rangkaian berbeda (hindari GP
 | AUTO | Mengikuti threshold, histeresis, dan jeda pengaman kompresor | Bunyi jika suhu atau kelembapan di luar threshold selama 60 detik; otomatis diam setelah 120 detik; bunyi lagi jika kondisi sempat normal lalu abnormal lagi |
 | MANUAL | Mengikuti tombol ON/OFF di dashboard (kompresor tetap menunggu jeda pengaman) | Mengikuti tombol di dashboard, tanpa alarm otomatis |
 | SAFE (dipilih admin) | Semua mati | Mati |
-| SAFE (otomatis, sensor gagal baca 5 kali berturut-turut) | Semua mati | Langsung bunyi; berhenti saat sensor pulih (maksimal 120 detik) |
+| SAFE (otomatis, sensor gagal baca 5 kali berturut-turut) | Semua mati | Bunyi jika gangguan sensor bertahan 60 detik; berhenti saat sensor pulih (maksimal 120 detik) |
 
-Threshold suhu dan kelembapan diubah dari dashboard. Nilainya dikirim ke ESP32 lewat MQTT dan disimpan di memori ESP32, jadi tidak perlu upload ulang program.
+Setelah 5 pembacaan sensor gagal berturut-turut, ESP32 masuk SAFE. Buzzer menunggu gangguan sensor bertahan 60 detik sebelum berbunyi agar tidak langsung bunyi saat perangkat baru dinyalakan; buzzer berhenti saat sensor pulih atau setelah 120 detik. Alarm suhu/kelembapan mengikuti threshold yang diatur dari dashboard.
+
+Threshold suhu dan kelembapan untuk kontrol kompresor, fan, mist, dan penanda kondisi abnormal diubah dari dashboard. Nilainya dikirim ke ESP32 lewat MQTT dan disimpan di memori ESP32, jadi tidak perlu upload ulang program.
 Nilai 60 detik, 120 detik, histeresis, dan jeda kompresor ada di `config.h`.
 
 ## LCD 16x2
@@ -155,4 +157,4 @@ Lewatkan SDA dan SCL LCD melalui level shifter I2C dua arah (sisi rendah 3,3 V k
 cd firmware-esp32
 g++ -std=c++17 -I. test/test_control.cpp -o test_control && ./test_control
 ```
-Hasil yang diharapkan: `Lulus: 87, Gagal: 0`. Skenario: histeresis, jeda kompresor, mist, buzzer (tunda, diam otomatis, sensor rusak), SAFE otomatis, MANUAL, luapan `millis()`, serta logika ganti Wi-Fi (berhasil, gagal, batas waktu) dan penyaringan hasil scan.
+Hasil yang diharapkan: semua pemeriksaan lulus (`Gagal: 0`). Skenario: histeresis, jeda kompresor, mist, buzzer (tunda, diam otomatis, dan gagal sensor saat boot), SAFE otomatis, MANUAL, luapan `millis()`, serta logika ganti Wi-Fi (berhasil, gagal, batas waktu) dan penyaringan hasil scan.
