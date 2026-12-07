@@ -5,8 +5,8 @@
 #pragma once
 
 // ===== Wi-Fi =====
-#define WIFI_SSID       "HW-Mahasiswa"
-#define WIFI_PASSWORD   ""
+#define WIFI_SSID       "Redmi10"
+#define WIFI_PASSWORD   "Redmi10 2022"
 // Dua nilai di atas adalah Wi-Fi AWAL / CADANGAN. Wi-Fi yang dipilih dari dashboard disimpan di memori
 // ESP32 dan dipakai lebih dulu. Jika Wi-Fi tersimpan tidak terjangkau lagi, ESP32 mencoba Wi-Fi ini.
 
@@ -20,7 +20,7 @@
 // ===== MQTT =====
 // Sementara (broker di PC ini): gunakan IP LAN PC yang menjalankan Mosquitto; jangan gunakan localhost/0.0.0.0.
 // Nanti (broker online): isi dengan domain broker, lalu ubah MQTT_USE_TLS ke 1 dan MQTT_PORT ke 8883.
-#define MQTT_HOST       "172.27.80.35"
+#define MQTT_HOST       "10.94.23.5"
 #define MQTT_PORT       1883
 #define MQTT_USER     "esp32"     // pengguna Mosquitto untuk ESP32 (kosongkan jika broker tanpa login)
 #define MQTT_PASSWORD "andaliman2026esp"
