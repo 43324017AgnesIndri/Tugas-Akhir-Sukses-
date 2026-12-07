@@ -1,7 +1,7 @@
 // firmware-esp32.ino
 // Program utama: monitoring dan kontrol penyimpanan andaliman.
 //
-// Alur: baca SHT40 -> kontrol (AUTO/MANUAL/SAFE) -> relay -> kirim data dan status lewat MQTT.
+// Alur: baca DHT22 -> kontrol (AUTO/MANUAL/SAFE) -> relay -> kirim data dan status lewat MQTT.
 // Mode AUTO tetap berjalan walau Wi-Fi atau broker putus.
 //
 // Relay 4 channel: 1 = kompresor, 2 = buzzer, 3 = fan, 4 = mist maker.
@@ -10,7 +10,8 @@
 // Wi-Fi juga bisa dipilih dari dashboard (scan, pilih, isi password); lihat wifi_manager.h.
 //
 // Library yang perlu dipasang (Arduino IDE -> Library Manager):
-//   Adafruit SHT4x Library, PubSubClient, ArduinoJson (v7), LiquidCrystal I2C (Frank de Brabander)
+//   DHT sensor library (Adafruit), Adafruit Unified Sensor, PubSubClient, ArduinoJson (v7),
+//   LiquidCrystal I2C (Frank de Brabander)
 // Board: "ESP32 Dev Module" (paket esp32 dari Espressif).
 
 #include <WiFi.h>
@@ -92,7 +93,8 @@ void setup() {
   delay(200);
   Serial.println("\n=== Andaliman Storage ===");
 
-  if (!sensorBegin()) Serial.println("[SENSOR] SHT40 tidak ditemukan (cek kabel SDA/SCL)");
+  sensorBegin();
+  Serial.println("[SENSOR] DHT22 siap; pembacaan pertama akan memeriksa koneksi DATA");
 
   control.begin(millis(), muatThreshold());
 

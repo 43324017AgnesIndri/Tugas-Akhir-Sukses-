@@ -3,7 +3,7 @@
 ## Aliran data
 
 ```
-SHT40 -> ESP32 --MQTT--> Broker --> Node-RED --HTTP--> InfluxDB --> Dashboard (Next.js) -> Browser
+DHT22 -> ESP32 --MQTT--> Broker --> Node-RED --HTTP--> InfluxDB --> Dashboard (Next.js) -> Browser
                    ^                                                    |
                    +------ perintah (mode, aktuator, threshold) <-------+  /api/control, /api/threshold
 ```
@@ -40,7 +40,7 @@ Nilai 60 detik, 120 detik, histeresis, dan jeda kompresor ada di `config.h`.
 
 - Ikon Wi-Fi: busur sinyal saat terhubung, busur bergaris miring saat terputus.
 - Jam diambil dari NTP, jadi Wi-Fi harus punya akses internet. Sebelum tersinkron tampil `--:--:--`. Setelah sinkron, jam tetap jalan walau Wi-Fi putus.
-- `SENSOR ERROR` tampil di baris 1 jika SHT40 gagal dibaca.
+- `SENSOR ERROR` tampil di baris 1 jika DHT22 gagal dibaca.
 
 ## Topik MQTT  (DEVICE_ID = andaliman01)
 
@@ -135,17 +135,19 @@ Setelah berhasil, portal setup dimatikan dan ESP32 kembali memakai Wi-Fi baru. P
 
 | Fungsi | GPIO |
 |---|---|
-| SDA (SHT40, LCD) | 21 |
-| SCL (SHT40, LCD) | 22 |
+| DATA DHT22 | 4 (default, dapat diubah di `config.h`) |
+| SDA LCD | 21 |
+| SCL LCD | 22 |
 
-- SHT40 diberi daya 3,3 V dan menggunakan alamat I2C 0x44.
+- Hubungkan DHT22 3-pin sesuai label pada modul: VCC ke 3V3, GND ke GND ESP32, dan DATA ke GPIO 4 (atau pin yang disetel pada `PIN_DHT22`).
+- DHT22 dibaca setiap 2 detik; jangan percepat interval pembacaan di bawah batas sensor.
 - Modul relay umumnya aktif LOW (`RELAY_ACTIVE_LOW 1`). Uji dulu tanpa beban: jika relay menyala saat seharusnya mati, ubah ke 0.
 - Beban AC kompresor dan mist maker dipasang lewat kontak relay dengan kabel dan pengaman yang sesuai arus beban.
 
 ## LCD I2C 5 V
 
 Backpack LCD dengan VCC 5 V membuat pull-up SDA/SCL ikut ke 5 V, sedangkan GPIO ESP32 hanya 3,3 V.
-Lewatkan SDA dan SCL LCD melalui level shifter I2C dua arah (sisi rendah 3,3 V ke ESP32 dan SHT40, sisi tinggi 5 V ke LCD).
+Lewatkan SDA dan SCL LCD melalui level shifter I2C dua arah (sisi rendah 3,3 V ke ESP32, sisi tinggi 5 V ke LCD).
 
 ## Pengujian logika kontrol (tanpa ESP32)
 

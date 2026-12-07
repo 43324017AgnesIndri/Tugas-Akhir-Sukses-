@@ -11,7 +11,7 @@ Supabase. Panduan per komponen:
 
 ```text
               TELEMETRI
-SHT40 -> ESP32 -- data/state/wifi --> Mosquitto --> Node-RED --> InfluxDB
+DHT22 -> ESP32 -- data/state/wifi --> Mosquitto --> Node-RED --> InfluxDB
                                                   \-> Telegram (peringatan)
           ^                                                   |       |
           |                                                   |       +--> riwayat dan status
@@ -28,7 +28,7 @@ Browser <---------------- halaman dashboard ------------------+
 
 Ringkasnya:
 
-- **ESP32** membaca SHT40, menjalankan kontrol lokal, mengendalikan relay, dan
+- **ESP32** membaca DHT22, menjalankan kontrol lokal, mengendalikan relay, dan
   menerbitkan laporan MQTT.
 - **Mosquitto** merutekan pesan berdasarkan topik dan autentikasi klien.
 - **Node-RED** menerima telemetri MQTT, menuliskannya ke InfluxDB, dan

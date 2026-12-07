@@ -30,7 +30,8 @@
 #define DEVICE_ID       "andaliman01"
 
 // ===== Pin ESP32 (SESUAIKAN dengan rangkaian) =====
-#define PIN_SDA             21      // SHT40 dan LCD
+#define PIN_DHT22           4       // DATA DHT22 3-pin (ubah sesuai wiring)
+#define PIN_SDA             21      // LCD I2C
 #define PIN_SCL             22
 
 // Modul relay 4 channel. Urutan channel:
