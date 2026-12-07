@@ -1,0 +1,35 @@
+{
+  "configurations": [
+    {
+      "name": "ESP32",
+      "compileCommands": "C:/Users/Msimodern14/AppData/Local/Temp/arduino-language-server1095599896/build/compile_commands.json",
+      "compilerPath": "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/tools/esp-x32/2601/bin/xtensa-esp32-elf-g++.exe",
+      "compilerArgs": [
+        "-std=gnu++11"
+      ],
+      "intelliSenseMode": "gcc-x64",
+      "includePath": [
+        "${workspaceFolder}/firmware-esp32",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.12/cores/esp32",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.12/variants/esp32",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/WiFi/src",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/Preferences/src",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/WebServer/src",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/**",
+        "C:/Users/Msimodern14/Documents/Arduino/libraries/PubSubClient/src",
+        "C:/Users/Msimodern14/Documents/Arduino/libraries/ArduinoJson/src",
+        "C:/Users/Msimodern14/Documents/Arduino/libraries/**",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/tools/esp32-libs/3.3.12/include/**",
+        "C:/Users/Msimodern14/AppData/Local/Arduino15/packages/esp32/tools/esp32-libs/3.3.12/qio_qspi/include"
+      ],
+      "defines": [
+        "ESP32",
+        "ARDUINO=10819",
+        "ARDUINO_ARCH_ESP32"
+      ],
+      "cStandard": "c11",
+      "cppStandard": "c++11"
+    }
+  ],
+  "version": 4
+}
