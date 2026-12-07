@@ -47,7 +47,7 @@
 // Library: "LiquidCrystal I2C" (Frank de Brabander). Alamat umum: 0x27 atau 0x3F.
 // Isi 0 jika LCD belum terpasang.
 #define USE_LCD             1
-#define LCD_ADDR            0x3F
+#define LCD_ADDR            0x27
 
 // ===== Jam (NTP) =====
 // Jam diambil dari internet lewat Wi-Fi, jadi Wi-Fi yang dipakai harus punya akses internet.
