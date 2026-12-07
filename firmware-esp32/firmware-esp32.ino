@@ -97,7 +97,7 @@ void setup() {
   control.begin(millis(), muatThreshold());
 
 #if USE_LCD
-  displayBegin();
+  if (!displayBegin()) Serial.println("[LCD] periksa VCC, GND, SDA/SCL, dan alamat backpack");
 #endif
 
   wifiMuat();   // Wi-Fi terakhir yang dipilih dari dashboard (atau yang di config.h)

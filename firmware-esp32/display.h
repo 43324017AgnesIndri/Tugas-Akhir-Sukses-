@@ -17,7 +17,8 @@
 #include "config.h"
 #include "control_logic.h"
 
-static LiquidCrystal_I2C lcd(LCD_ADDR, 16, 2);
+static LiquidCrystal_I2C *lcd = nullptr;
+static uint8_t lcdAddress = 0;
 
 // Karakter kustom 5x8 piksel
 static uint8_t IKON_WIFI_ON[8] = {
@@ -43,21 +44,48 @@ static uint8_t IKON_WIFI_OFF[8] = {   // busur yang sama + garis miring dari kir
 #define LCD_KODE_WIFI_ON  0
 #define LCD_KODE_WIFI_OFF 1
 
-inline void displayBegin() {
-  lcd.init();
-  lcd.backlight();
-  lcd.createChar(LCD_KODE_WIFI_ON, IKON_WIFI_ON);
-  lcd.createChar(LCD_KODE_WIFI_OFF, IKON_WIFI_OFF);
-  lcd.clear();
-  lcd.setCursor(0, 0);
-  lcd.print("Andaliman");
-  lcd.setCursor(0, 1);
-  lcd.print("Storage");
+inline bool displayBegin() {
+  const uint8_t candidates[] = {LCD_ADDR, 0x27, 0x3F};
+  for (uint8_t i = 0; i < sizeof(candidates); i++) {
+    const uint8_t candidate = candidates[i];
+    bool duplicate = false;
+    for (uint8_t j = 0; j < i; j++) {
+      if (candidates[j] == candidate) duplicate = true;
+    }
+    if (duplicate) continue;
+
+    Wire.beginTransmission(candidate);
+    if (Wire.endTransmission() == 0) {
+      lcdAddress = candidate;
+      break;
+    }
+  }
+
+  if (lcdAddress == 0) {
+    Serial.println("[LCD] tidak ditemukan pada alamat 0x27 atau 0x3F");
+    return false;
+  }
+
+  lcd = new LiquidCrystal_I2C(lcdAddress, 16, 2);
+  lcd->init();
+  lcd->backlight();
+  lcd->createChar(LCD_KODE_WIFI_ON, IKON_WIFI_ON);
+  lcd->createChar(LCD_KODE_WIFI_OFF, IKON_WIFI_OFF);
+  lcd->clear();
+  lcd->setCursor(0, 0);
+  lcd->print("Andaliman");
+  lcd->setCursor(0, 1);
+  lcd->print("LCD OK 0x");
+  lcd->print(lcdAddress, HEX);
+  Serial.printf("[LCD] terdeteksi pada alamat 0x%02X\n", lcdAddress);
+  return true;
 }
 
 // waktuOk = false menampilkan "--:--:--" (jam belum tersinkron). abnormal = tampilkan tanda "!".
 inline void displayUpdate(bool sensorOk, float suhu, float lembap, ControlMode mode,
                           bool wifiOk, bool waktuOk, const struct tm &waktu, bool abnormal) {
+  if (lcd == nullptr) return;
+
   char baris0[17], baris1[17], jam[9];
 
   if (sensorOk) {
@@ -76,13 +104,13 @@ inline void displayUpdate(bool sensorOk, float suhu, float lembap, ControlMode m
   snprintf(rata0, sizeof(rata0), "%-15s", baris0);
   snprintf(rata1, sizeof(rata1), "%-15s", baris1);
 
-  lcd.setCursor(0, 0);
-  lcd.print(rata0);
-  lcd.setCursor(15, 0);
-  lcd.write((uint8_t)(wifiOk ? LCD_KODE_WIFI_ON : LCD_KODE_WIFI_OFF));
+  lcd->setCursor(0, 0);
+  lcd->print(rata0);
+  lcd->setCursor(15, 0);
+  lcd->write((uint8_t)(wifiOk ? LCD_KODE_WIFI_ON : LCD_KODE_WIFI_OFF));
 
-  lcd.setCursor(0, 1);
-  lcd.print(rata1);
-  lcd.setCursor(15, 1);
-  lcd.print(abnormal ? "!" : " ");
+  lcd->setCursor(0, 1);
+  lcd->print(rata1);
+  lcd->setCursor(15, 1);
+  lcd->print(abnormal ? "!" : " ");
 }
