@@ -65,8 +65,8 @@ class ControlLogic {
 
   void setMode(ControlMode m) {
     if (m == MODE_MANUAL && mode() != MODE_MANUAL) {
-      // Masuk MANUAL: pertahankan keadaan aktuator saat ini, jangan berubah tiba-tiba.
-      for (int i = 0; i < ACT_COUNT; i++) want_[i] = out_[i];
+      // Masuk MANUAL: pertahankan aktuator lain, tetapi jangan bawa alarm otomatis ke mode manual.
+      for (int i = 0; i < ACT_COUNT; i++) want_[i] = i == ACT_BUZZER ? false : out_[i];
     }
     userMode_ = m;
   }

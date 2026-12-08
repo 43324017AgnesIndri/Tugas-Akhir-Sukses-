@@ -229,9 +229,24 @@ int main() {
     c.update(40000, true, 41.0f, 59.0f);
     c.update(100000, true, 41.0f, 59.0f);
     CEK(c.out(ACT_BUZZER), "persiapan: buzzer bunyi");
-    c.setMode(MODE_SAFE);
+    c.setMode(MODE_MANUAL);
     c.update(101000, true, 41.0f, 59.0f);
-    CEK(!c.out(ACT_BUZZER), "SAFE pilihan pengguna: buzzer mati");
+    CEK(!c.out(ACT_BUZZER), "masuk MANUAL: alarm otomatis langsung mati");
+
+    c.setManual(ACT_BUZZER, true);
+    c.update(102000, true, 41.0f, 59.0f);
+    CEK(c.out(ACT_BUZZER), "MANUAL: buzzer bisa dinyalakan");
+    c.setManual(ACT_BUZZER, false);
+    c.update(103000, true, 41.0f, 59.0f);
+    CEK(!c.out(ACT_BUZZER), "MANUAL: buzzer bisa dimatikan");
+
+    ControlLogic safe = baru(0);
+    safe.update(40000, true, 41.0f, 59.0f);
+    safe.update(100000, true, 41.0f, 59.0f);
+    CEK(safe.out(ACT_BUZZER), "SAFE: persiapan alarm bunyi");
+    safe.setMode(MODE_SAFE);
+    safe.update(101000, true, 41.0f, 59.0f);
+    CEK(!safe.out(ACT_BUZZER), "SAFE pilihan pengguna: buzzer mati");
 
     ControlLogic m = baru(0);
     m.update(40000, true, 21.0f, 78.0f);
