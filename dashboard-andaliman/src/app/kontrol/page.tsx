@@ -21,7 +21,8 @@ export default function KontrolPage() {
     d?.mode ?? null,
     d?.actuators ?? ACTUATORS_OFF,
     d?.kompresorMenunggu ?? false,
-    d?.online ?? false
+    d?.online ?? false,
+    d?.stateUpdatedAt ?? null
   );
 
   return (
@@ -86,7 +87,7 @@ export default function KontrolPage() {
           actuators={d?.actuators ?? ACTUATORS_OFF}
           kompresorMenunggu={d?.kompresorMenunggu ?? false}
           hasState={d?.hasActuatorState ?? false}
-          title="Actuator Status"
+          title="Relay Output Status"
         />
       </div>
 
@@ -94,7 +95,9 @@ export default function KontrolPage() {
         <PanelHeading icon={BookOpen}>Mode Descriptions</PanelHeading>
 
         <p>
-          Relay wiring: K1 Mist maker, K2 Fan, K3 Buzzer, K4 Compressor. In
+          The ESP32 reports relay output states; this does not verify that a
+          connected load is physically operating. Relay wiring: K1 Mist maker,
+          K2 Fan, K3 Buzzer, K4 Compressor. In
           MANUAL mode, each actuator is controlled independently. The compressor
           waits 30 seconds after startup or being switched off before it can
           turn on again. In AUTO mode, the buzzer can turn on automatically
@@ -133,10 +136,10 @@ export default function KontrolPage() {
               <tr>
                 <td>SAFE</td>
                 <td>
-                  Safe mode: all actuators are turned off. If a sensor reading
-                  fails five consecutive readings, the ESP32 enters this mode
-                  and the buzzer sounds if the sensor fault persists for one
-                  minute.
+                  Outputs are disabled in user-selected SAFE mode. If five
+                  sensor readings fail consecutively, the ESP32 enters
+                  automatic SAFE mode; the buzzer may sound if the sensor fault
+                  persists for one minute.
                 </td>
               </tr>
             </tbody>

@@ -8,7 +8,10 @@ import PanelHeading from "@/components/PanelHeading";
 const NOTE: Record<Mode, { text: string; tone: Severity }> = {
   AUTO: { text: "Automatic mode is active. The system controls actuators based on thresholds.", tone: "ok" },
   MANUAL: { text: "Manual mode is active. Actuators are controlled from the dashboard.", tone: "in" },
-  SAFE: { text: "Safe mode is active. All actuators are off.", tone: "bd" },
+  SAFE: {
+    text: "Safe mode is active. Outputs are disabled; the buzzer may sound after a persistent sensor failure.",
+    tone: "bd",
+  },
 };
 
 interface Props {

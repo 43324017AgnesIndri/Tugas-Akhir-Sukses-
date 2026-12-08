@@ -60,6 +60,16 @@ static void simpanThreshold(const Thresholds &th) {
 }
 
 // ---------- Perintah dari dashboard ----------
+static const char* actuatorName(ActuatorId id) {
+  switch (id) {
+    case ACT_KOMPRESOR: return "kompresor";
+    case ACT_BUZZER: return "buzzer";
+    case ACT_FAN: return "fan";
+    case ACT_MIST: return "mist maker";
+    default: return "unknown";
+  }
+}
+
 static void onMode(ControlMode m) {
   Serial.printf("[CMD] mode -> %s\n", modeName(m));
   control.setMode(m);
@@ -68,11 +78,13 @@ static void onMode(ControlMode m) {
 
 static void onActuator(ActuatorId id, bool on) {
   if (control.mode() != MODE_MANUAL) {
-    Serial.printf("[CMD] aktuator %d diabaikan: mode bukan MANUAL (%s)\n", (int)id, modeName(control.mode()));
+    Serial.printf("[CMD] %s relay command ignored: mode is %s, not MANUAL\n",
+                  actuatorName(id), modeName(control.mode()));
     statusDiminta = true;
     return;
   }
-  Serial.printf("[CMD] aktuator %d -> %s\n", (int)id, on ? "ON" : "OFF");
+  Serial.printf("[CMD] %s relay GPIO %u requested %s\n",
+                actuatorName(id), RELAY_PIN[id], on ? "ON" : "OFF");
   control.setManual(id, on);
   statusDiminta = true;
 }

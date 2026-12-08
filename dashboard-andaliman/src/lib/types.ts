@@ -60,6 +60,7 @@ export interface DashboardData {
   deviceId: string;
   reading: Reading | null;
   updatedAt: string | null;
+  stateUpdatedAt: string | null;
   online: boolean;
   mode: Mode | null;
   safeReason: "sensor_gagal" | "dipilih_pengguna" | null;

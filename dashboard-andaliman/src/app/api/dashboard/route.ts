@@ -48,6 +48,7 @@ export async function GET() {
       deviceId: DEVICE_ID,
       reading: suhu && lembap ? { t: Number(suhu._value), h: Number(lembap._value) } : null,
       updatedAt: updatedMs ? new Date(updatedMs).toISOString() : null,
+      stateUpdatedAt: stateUpdatedMs ? new Date(stateUpdatedMs).toISOString() : null,
       online:
         (updatedMs !== null && now >= updatedMs && now - updatedMs < ONLINE_WITHIN_MS) ||
         hasActuatorState,

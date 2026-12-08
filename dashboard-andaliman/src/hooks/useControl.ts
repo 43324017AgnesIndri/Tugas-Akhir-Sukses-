@@ -9,9 +9,10 @@ export interface ControlNotice {
   text: string;
 }
 
-type PendingControl =
+type ControlTarget =
   | { type: "mode"; value: Mode }
   | { type: "actuator"; target: ActuatorKey; state: boolean };
+type PendingControl = ControlTarget & { requestedAt: number };
 
 function statusMatches(
   pending: PendingControl,
@@ -30,13 +31,18 @@ export function useControl(
   serverMode: Mode | null,
   serverActuators: Actuators,
   kompresorMenunggu: boolean,
-  online: boolean
+  online: boolean,
+  stateUpdatedAt: string | null
 ) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<ControlNotice | null>(null);
   const [pending, setPending] = useState<PendingControl | null>(null);
+  const stateUpdatedMs = stateUpdatedAt ? Date.parse(stateUpdatedAt) : NaN;
   const pendingConfirmed =
-    pending !== null && statusMatches(pending, serverMode, serverActuators, kompresorMenunggu);
+    pending !== null &&
+    Number.isFinite(stateUpdatedMs) &&
+    stateUpdatedMs >= pending.requestedAt &&
+    statusMatches(pending, serverMode, serverActuators, kompresorMenunggu);
 
   useEffect(() => {
     if (!pending || !pendingConfirmed) return;
@@ -50,8 +56,8 @@ export function useControl(
           pending.target === "kompresor" &&
           pending.state &&
           kompresorMenunggu
-            ? "The ESP32 received the compressor command. It is waiting for its safety delay."
-            : "The ESP32 status confirms the requested control state.",
+            ? "Fresh ESP32 status confirms the compressor request. It is waiting for its safety delay."
+            : "Fresh ESP32 status confirms the requested relay output state.",
       });
     }, 0);
 
@@ -64,26 +70,27 @@ export function useControl(
     const timer = window.setTimeout(() => {
       setNotice({
         ok: false,
-        text: "No matching status came back from the ESP32. Check the device connection and control mode.",
+        text: "No fresh ESP32 status confirmed this command. Check the device connection, control mode, and relay wiring.",
       });
-      setPending(null);
-    }, 20000);
+      setPending((current) => (current === pending ? null : current));
+    }, Math.max(0, pending.requestedAt + 20000 - Date.now()));
 
     return () => window.clearTimeout(timer);
   }, [pending, pendingConfirmed]);
 
   const send = useCallback(
-    async (body: object, expected: PendingControl): Promise<boolean> => {
+    async (body: object, expected: ControlTarget): Promise<boolean> => {
+      const requestedAt = Date.now();
       setBusy(true);
       const r = await sendJson("POST", "/api/control", body);
       setBusy(false);
       if (r.ok) {
-        setPending(expected);
+        setPending({ ...expected, requestedAt });
         setNotice({
           ok: true,
           text: online
-            ? "Command sent. Waiting for status confirmation from the ESP32."
-            : "Command sent to the broker. Waiting for the ESP32 to reconnect and report status.",
+            ? "Command accepted by the broker. Waiting for a fresh ESP32 status report."
+            : "Command accepted by the broker. Waiting for the ESP32 to reconnect and report status.",
         });
       } else {
         setNotice({ ok: false, text: r.error ?? "Failed to send command." });

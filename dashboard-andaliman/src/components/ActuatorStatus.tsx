@@ -43,7 +43,7 @@ export default function ActuatorStatus({
         </span>
         <div className="room-header-copy">
           <h2>{title}</h2>
-          <p>Relay status reported by the ESP32</p>
+          <p>ESP32-reported relay state; load operation is not measured</p>
         </div>
         {hasState && (
           <span className="room-live-badge" aria-label="ESP32 is reporting live status">
@@ -105,8 +105,8 @@ export default function ActuatorStatus({
       <footer className="room-status-guide">
         <h3><ListChecks size={18} strokeWidth={1.8} aria-hidden="true" />Status guide</h3>
         <div className="room-guide-items">
-          <span><i className="room-guide-dot is-on" aria-hidden="true" />Green: On / running</span>
-          <span><i className="room-guide-dot is-off" aria-hidden="true" />Red: Off / stopped</span>
+          <span><i className="room-guide-dot is-on" aria-hidden="true" />Green: Relay output on</span>
+          <span><i className="room-guide-dot is-off" aria-hidden="true" />Red: Relay output off</span>
           <span><i className="room-guide-dot is-waiting" aria-hidden="true" />Amber: Compressor safety delay</span>
           <span><i className="room-guide-dot is-unknown" aria-hidden="true" />Gray: No report from device</span>
         </div>
