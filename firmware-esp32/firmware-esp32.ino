@@ -33,7 +33,6 @@ static Preferences prefs;
 
 static float suhu = NAN, lembap = NAN;
 static bool sensorOk = false;
-static bool bacaSekarang = true;     // true = baca sensor dan jalankan kontrol di putaran berikutnya
 static uint8_t gagalBaca = 0;
 static bool statusDiminta = false;
 
@@ -64,7 +63,6 @@ static void simpanThreshold(const Thresholds &th) {
 static void onMode(ControlMode m) {
   Serial.printf("[CMD] mode -> %s\n", modeName(m));
   control.setMode(m);
-  bacaSekarang = true;
   statusDiminta = true;
 }
 
@@ -76,7 +74,6 @@ static void onActuator(ActuatorId id, bool on) {
   }
   Serial.printf("[CMD] aktuator %d -> %s\n", (int)id, on ? "ON" : "OFF");
   control.setManual(id, on);
-  bacaSekarang = true;
   statusDiminta = true;
 }
 
@@ -84,7 +81,6 @@ static void onThreshold(const Thresholds &th) {
   Serial.printf("[CMD] threshold suhu %.1f-%.1f, kelembapan %.1f-%.1f\n", th.tmin, th.tmax, th.hmin, th.hmax);
   control.setThresholds(th);
   simpanThreshold(th);
-  bacaSekarang = true;
 }
 
 void setup() {
@@ -130,10 +126,11 @@ void loop() {
   // --- Baca sensor dan jalankan kontrol ---
   static uint32_t terakhirBaca = 0;
   static bool sudahBaca = false;
-  if (bacaSekarang || !sudahBaca || (uint32_t)(now - terakhirBaca) >= SENSOR_INTERVAL_MS) {
+  bool sensorSample = false;
+  if (!sudahBaca || (uint32_t)(now - terakhirBaca) >= SENSOR_INTERVAL_MS) {
     terakhirBaca = now;
-    bacaSekarang = false;
     sudahBaca = true;
+    sensorSample = true;
 
     float t, h;
     if (sensorRead(t, h)) {
@@ -149,10 +146,12 @@ void loop() {
         sensorBegin();
       }
     }
-
-    control.update(now, sensorOk, suhu, lembap);
-    actuatorApply(control);
   }
+
+  // Perintah kontrol diproses segera dengan pembacaan terakhir; DHT22 tetap dibaca
+  // sesuai interval minimumnya, bukan setiap kali tombol dashboard ditekan.
+  control.update(now, sensorOk, suhu, lembap, sensorSample);
+  actuatorApply(control);
 
 #if USE_LCD
   // --- Perbarui LCD tiap detik (jam bertambah) ---
@@ -179,13 +178,15 @@ void loop() {
   static int ttdTerakhir = -1;  // tanda tangan keadaan terakhir yang terkirim
   static bool terhubungSebelumnya = false;
   int ttd = (control.out(ACT_KOMPRESOR) ? 1 : 0) | (control.out(ACT_BUZZER) ? 2 : 0) |
-            (control.out(ACT_FAN) ? 4 : 0) | (control.out(ACT_MIST) ? 8 : 0) | ((int)control.mode() << 4);
+            (control.out(ACT_FAN) ? 4 : 0) | (control.out(ACT_MIST) ? 8 : 0) |
+            ((int)control.mode() << 4) | (control.kompresorMenunggu() ? 64 : 0);
   bool terhubung = mqtt.connected();
   bool kirim = terhubung &&
                (!terhubungSebelumnya || statusDiminta || ttd != ttdTerakhir ||
                 (uint32_t)(now - terakhirState) >= STATE_INTERVAL_MS);
   if (kirim && mqttPublishState(control.mode(), control.autoSafe(), control.out(ACT_KOMPRESOR),
-                               control.out(ACT_BUZZER), control.out(ACT_FAN), control.out(ACT_MIST))) {
+                               control.out(ACT_BUZZER), control.out(ACT_FAN), control.out(ACT_MIST),
+                               control.kompresorMenunggu())) {
     terakhirState = now;
     ttdTerakhir = ttd;
     statusDiminta = false;

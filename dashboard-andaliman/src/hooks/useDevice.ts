@@ -176,6 +176,7 @@
       online: dashboard?.online ?? false,
       mode: dashboard?.mode ?? null,
       actuators: dashboard?.actuators ?? ACTUATORS_OFF,
+      kompresorMenunggu: dashboard?.kompresorMenunggu ?? false,
       hasActuatorState: dashboard?.hasActuatorState ?? false,
       safeReason: dashboard?.safeReason ?? null,
       history,

@@ -5,7 +5,7 @@
 //
 // Topik (DEVICE_ID = andaliman01):
 //   andaliman/andaliman01/data         ESP32 -> broker  {"suhu":21.3,"kelembapan":73.4}
-//   andaliman/andaliman01/state        ESP32 -> broker  {"kompresor":1,"buzzer":0,"fan":0,"mist":0,"mode":"AUTO"}
+//   andaliman/andaliman01/state        ESP32 -> broker  {"kompresor":1,"buzzer":0,"fan":0,"mist":0,"kompresor_menunggu":0,"mode":"AUTO"}
 //   andaliman/andaliman01/status       ESP32 -> broker  "online" / "offline" (retained; "offline" dikirim broker saat koneksi putus)
 //   andaliman/andaliman01/cmd/mode     dashboard -> ESP32  {"mode":"AUTO|MANUAL|SAFE"}
 //   andaliman/andaliman01/cmd/actuator dashboard -> ESP32  {"target":"kompresor|buzzer|fan|mist","state":true}
@@ -183,7 +183,8 @@ inline bool mqttPublishData(float suhu, float lembap) {
   return mqtt.publish(tData, buf);
 }
 
-inline bool mqttPublishState(ControlMode mode, bool autoSafe, bool kompresor, bool buzzer, bool fan, bool mist) {
+inline bool mqttPublishState(ControlMode mode, bool autoSafe, bool kompresor, bool buzzer, bool fan, bool mist,
+                             bool kompresorMenunggu) {
   if (!mqtt.connected()) return false;
 
   const char *safeReason = "";
@@ -195,11 +196,12 @@ inline bool mqttPublishState(ControlMode mode, bool autoSafe, bool kompresor, bo
   snprintf(
     buf,
     sizeof(buf),
-    "{\"kompresor\":%d,\"buzzer\":%d,\"fan\":%d,\"mist\":%d,\"mode\":\"%s\",\"safe_reason\":\"%s\"}",
+    "{\"kompresor\":%d,\"buzzer\":%d,\"fan\":%d,\"mist\":%d,\"kompresor_menunggu\":%d,\"mode\":\"%s\",\"safe_reason\":\"%s\"}",
     kompresor ? 1 : 0,
     buzzer ? 1 : 0,
     fan ? 1 : 0,
     mist ? 1 : 0,
+    kompresorMenunggu ? 1 : 0,
     modeName(mode),
     safeReason
   );

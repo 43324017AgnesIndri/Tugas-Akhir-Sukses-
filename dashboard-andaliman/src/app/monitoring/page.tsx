@@ -167,6 +167,7 @@ export default function MonitoringPage() {
         <ActuatorStatus
           mode={d?.mode ?? null}
           actuators={d?.actuators ?? ACTUATORS_OFF}
+          kompresorMenunggu={d?.kompresorMenunggu ?? false}
           hasState={d?.hasActuatorState ?? false}
         />
       </div>

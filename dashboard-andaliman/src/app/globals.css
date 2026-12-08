@@ -4587,6 +4587,12 @@ tbody tr:hover td {
   color: #8A211B;
 }
 
+.room-status.is-waiting {
+  border-color: #F2D59B;
+  background: #FFF4D9;
+  color: #76500D;
+}
+
 .room-status.is-unknown {
   border-color: #D6DDD7;
   background: #F0F2EF;
@@ -4618,6 +4624,12 @@ tbody tr:hover td {
 .room-guide-dot.is-off {
   background: var(--dash-red);
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15);
+}
+
+.room-status-light.is-waiting,
+.room-guide-dot.is-waiting {
+  background: #D4A017;
+  box-shadow: 0 0 0 4px rgba(212, 160, 23, 0.16);
 }
 
 .room-status-light.is-unknown,

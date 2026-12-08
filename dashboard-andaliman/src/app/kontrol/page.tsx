@@ -20,6 +20,7 @@ export default function KontrolPage() {
   const ctl = useControl(
     d?.mode ?? null,
     d?.actuators ?? ACTUATORS_OFF,
+    d?.kompresorMenunggu ?? false,
     d?.online ?? false
   );
 
@@ -61,19 +62,29 @@ export default function KontrolPage() {
           mode={ctl.mode}
           safeReason={d?.safeReason ?? null}
           onChange={ctl.setMode}
-          readOnly={!isAdmin || ctl.busy || d?.online !== true || !d.hasActuatorState}
+          readOnly={!isAdmin || ctl.busy || ctl.awaitingDevice || d?.online !== true || !d.hasActuatorState}
         />
 
         <ManualControl
           actuators={ctl.actuators}
+          kompresorMenunggu={d?.kompresorMenunggu ?? false}
           hasState={d?.hasActuatorState ?? false}
-          enabled={isAdmin && !ctl.busy && d?.online === true && d.hasActuatorState && d.mode === "MANUAL"}
+          enabled={
+            isAdmin &&
+            !ctl.busy &&
+            !ctl.awaitingDevice &&
+            d?.online === true &&
+            d.hasActuatorState &&
+            d.mode === "MANUAL"
+          }
+          awaitingDevice={ctl.awaitingDevice}
           onChange={ctl.setActuator}
         />
 
         <ActuatorStatus
           mode={d?.mode ?? null}
           actuators={d?.actuators ?? ACTUATORS_OFF}
+          kompresorMenunggu={d?.kompresorMenunggu ?? false}
           hasState={d?.hasActuatorState ?? false}
           title="Actuator Status"
         />

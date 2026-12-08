@@ -58,7 +58,7 @@
 #define TZ_OFFSET_SEC       (7 * 3600)   // WIB = UTC+7
 
 // ===== Waktu =====
-#define SENSOR_INTERVAL_MS   2000UL   // baca sensor dan jalankan kontrol
+#define SENSOR_INTERVAL_MS   2000UL   // interval baca sensor; logika kontrol berjalan tiap loop
 #define DATA_INTERVAL_MS     5000UL   // kirim suhu dan kelembapan ke MQTT
 #define STATE_INTERVAL_MS   10000UL   // kirim status aktuator (juga dikirim saat berubah)
 #define LCD_INTERVAL_MS      1000UL   // perbarui LCD (jam bertambah tiap detik)

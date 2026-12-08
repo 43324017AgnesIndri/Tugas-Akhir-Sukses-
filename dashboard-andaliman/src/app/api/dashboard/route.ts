@@ -59,6 +59,7 @@ export async function GET() {
         fan: hasActuatorState && isOn(pick(act, "fan")?._value),
         mist: hasActuatorState && isOn(pick(act, "mist")?._value),
       },
+      kompresorMenunggu: hasActuatorState && isOn(pick(act, "kompresor_menunggu")?._value),
       hasActuatorState,
     };
     return NextResponse.json(body);

@@ -5,6 +5,7 @@ import { ACTUATORS } from "@/lib/utils";
 interface Props {
   mode: Mode | null;
   actuators: Actuators;
+  kompresorMenunggu?: boolean;
   hasState: boolean;
   title?: string;
 }
@@ -28,6 +29,7 @@ function getModeStatus(mode: Mode | null) {
 export default function ActuatorStatus({
   mode,
   actuators,
+  kompresorMenunggu = false,
   hasState,
   title = "Actuator Status",
 }: Props) {
@@ -69,8 +71,15 @@ export default function ActuatorStatus({
 
         {ACTUATORS.map((actuator) => {
           const isOn = hasState && actuators[actuator.key];
-          const status = !hasState ? "unknown" : isOn ? "on" : "off";
-          const label = !hasState ? "No report yet" : isOn ? "On" : "Off";
+          const waiting = hasState && actuator.key === "kompresor" && kompresorMenunggu;
+          const status = !hasState ? "unknown" : waiting ? "waiting" : isOn ? "on" : "off";
+          const label = !hasState
+            ? "No report yet"
+            : waiting
+              ? "Waiting"
+              : isOn
+                ? "On"
+                : "Off";
 
           return (
             <div className="room-row" key={actuator.key}>
@@ -82,7 +91,7 @@ export default function ActuatorStatus({
               </div>
               <span
                 className={`room-status is-${status}`}
-                aria-label={`${actuator.nama}: ${label}`}
+                aria-label={`${actuator.nama}: ${waiting ? "waiting for compressor safety delay" : label}`}
                 aria-live="polite"
               >
                 <i className={`room-status-light is-${status}`} aria-hidden="true" />
@@ -98,6 +107,7 @@ export default function ActuatorStatus({
         <div className="room-guide-items">
           <span><i className="room-guide-dot is-on" aria-hidden="true" />Green: On / running</span>
           <span><i className="room-guide-dot is-off" aria-hidden="true" />Red: Off / stopped</span>
+          <span><i className="room-guide-dot is-waiting" aria-hidden="true" />Amber: Compressor safety delay</span>
           <span><i className="room-guide-dot is-unknown" aria-hidden="true" />Gray: No report from device</span>
         </div>
       </footer>

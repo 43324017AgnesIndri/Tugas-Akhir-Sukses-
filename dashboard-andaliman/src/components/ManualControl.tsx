@@ -7,12 +7,21 @@ import { ACTUATORS } from "@/lib/utils";
 
 interface Props {
   actuators: Actuators;
+  kompresorMenunggu: boolean;
   hasState: boolean;
   enabled: boolean; // true hanya pada mode MANUAL
+  awaitingDevice: boolean;
   onChange: (key: ActuatorKey, on: boolean) => void;
 }
 
-export default function ManualControl({ actuators, hasState, enabled, onChange }: Props) {
+export default function ManualControl({
+  actuators,
+  kompresorMenunggu,
+  hasState,
+  enabled,
+  awaitingDevice,
+  onChange,
+}: Props) {
   return (
     <div className="c">
       <PanelHeading icon={Hand}>Manual Control (Actuators)</PanelHeading>
@@ -27,7 +36,12 @@ export default function ManualControl({ actuators, hasState, enabled, onChange }
               <button type="button" className={hasState && actuators[a.key] ? "on" : ""} disabled={!enabled} onClick={() => onChange(a.key, true)}>
                 ON
               </button>
-              <button type="button" className={hasState && !actuators[a.key] ? "on" : ""} disabled={!enabled} onClick={() => onChange(a.key, false)}>
+              <button
+                type="button"
+                className={hasState && !actuators[a.key] && !(a.key === "kompresor" && kompresorMenunggu) ? "on" : ""}
+                disabled={!enabled}
+                onClick={() => onChange(a.key, false)}
+              >
                 OFF
               </button>
             </div>
@@ -35,7 +49,13 @@ export default function ManualControl({ actuators, hasState, enabled, onChange }
         ))}
       </div>
       <div className="note tone-wn">
-        Manual control is available only when the ESP32 reports MANUAL mode and the latest relay status.
+        {awaitingDevice
+          ? "Waiting for the ESP32 to confirm the previous control command."
+          : `Manual control is available only when the ESP32 reports MANUAL mode and the latest relay status.${
+              kompresorMenunggu
+                ? " The compressor is waiting for its safety delay; the other relay outputs are not forced off."
+                : ""
+            }`}
       </div>
     </div>
   );

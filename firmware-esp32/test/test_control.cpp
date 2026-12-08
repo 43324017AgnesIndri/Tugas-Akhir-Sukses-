@@ -324,6 +324,30 @@ int main() {
     CEK(wifiPilihJaringan(in, 0, out, 8) == 0, "scan: daftar kosong");
   }
 
+  // 20) Pembaruan kontrol tanpa pembacaan baru tidak boleh mengulang hitung gagal sensor
+  {
+    ControlLogic c = baru(0);
+    c.update(2000, false, NAN, NAN, true);
+    for (uint32_t t = 2010; t < 3000; t += 10) c.update(t, false, NAN, NAN, false);
+    CEK(c.mode() == MODE_AUTO, "pembaruan kontrol berulang bukan kegagalan sensor baru");
+
+    c.update(4000, false, NAN, NAN, true);
+    c.update(6000, false, NAN, NAN, true);
+    c.update(8000, false, NAN, NAN, true);
+    for (uint32_t t = 8010; t < 9000; t += 10) c.update(t, false, NAN, NAN, false);
+    CEK(c.mode() == MODE_AUTO, "SAFE belum aktif sebelum lima pembacaan sensor gagal");
+    c.update(10000, false, NAN, NAN, true);
+    CEK(c.mode() == MODE_SAFE, "SAFE aktif tepat setelah lima pembacaan baru gagal");
+  }
+  {
+    ControlLogic c = baru(0);
+    c.update(2000, true, 21.0f, 78.0f, true);
+    c.setMode(MODE_MANUAL);
+    c.setManual(ACT_FAN, true);
+    c.update(2010, true, 21.0f, 78.0f, false);
+    CEK(c.out(ACT_FAN), "perintah MANUAL diterapkan tanpa membaca ulang sensor");
+  }
+
   std::printf("\nLulus: %d, Gagal: %d\n", lulus, gagal);
   return gagal == 0 ? 0 : 1;
 }

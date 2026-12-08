@@ -84,16 +84,19 @@ class ControlLogic {
   // True jika suhu/kelembapan sedang di luar threshold (atau sensor gagal), walau buzzer belum/sudah diam.
   bool kondisiAbnormal() const { return abnormal_; }
 
-  // Dipanggil setiap putaran kontrol (misalnya tiap 2 detik).
-  void update(uint32_t now, bool sensorOk, float t, float h) {
-    // 1) Pantau kesehatan sensor
-    if (sensorOk && !isnan(t) && !isnan(h)) {
-      gagalBeruntun_ = 0;
-      autoSafe_ = false;  // sensor pulih: kembali ke mode pilihan pengguna
-    } else {
-      sensorOk = false;
-      if (gagalBeruntun_ < 255) gagalBeruntun_++;
-      if (gagalBeruntun_ >= cfg_.sensorGagalBatas) autoSafe_ = true;
+  // Dipanggil setiap loop; sensorSample hanya true saat ada pembacaan sensor baru.
+  void update(uint32_t now, bool sensorOk, float t, float h, bool sensorSample = true) {
+    sensorOk = sensorOk && isfinite(t) && isfinite(h);
+    // Perbarui penghitung kegagalan hanya saat benar-benar ada pembacaan sensor baru.
+    if (sensorSample) {
+      if (sensorOk) {
+        gagalBeruntun_ = 0;
+        autoSafe_ = false;  // sensor pulih: kembali ke mode pilihan pengguna
+      } else {
+        sensorOk = false;
+        if (gagalBeruntun_ < 255) gagalBeruntun_++;
+        if (gagalBeruntun_ >= cfg_.sensorGagalBatas) autoSafe_ = true;
+      }
     }
 
     // 2) Tentukan keadaan aktuator yang diinginkan

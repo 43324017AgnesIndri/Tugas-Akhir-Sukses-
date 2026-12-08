@@ -64,6 +64,7 @@ export interface DashboardData {
   mode: Mode | null;
   safeReason: "sensor_gagal" | "dipilih_pengguna" | null;
   actuators: Actuators;
+  kompresorMenunggu: boolean;
   hasActuatorState: boolean;
 }
 

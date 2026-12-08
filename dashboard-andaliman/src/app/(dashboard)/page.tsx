@@ -209,7 +209,12 @@
             <EnvChart data={d.history} title={`Temperature and humidity (last ${chartRangeLabel})`} />
           </section>
           <section className="dashboard-room">
-            <ActuatorStatus mode={d.mode} actuators={d.actuators} hasState={d.hasActuatorState} />
+            <ActuatorStatus
+              mode={d.mode}
+              actuators={d.actuators}
+              kompresorMenunggu={d.kompresorMenunggu}
+              hasState={d.hasActuatorState}
+            />
           </section>
           <section className="dashboard-alarms">
             <AlarmTable rows={d.alarms} />
