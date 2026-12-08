@@ -32,7 +32,7 @@ ID perangkat berbeda.
 
 | Node input | Topik MQTT | Pemeriksaan dan hasil |
 |---|---|---|
-| **Data sensor** | `andaliman/+/data` | Memvalidasi ID perangkat, suhu, dan kelembapan; menulis measurement `environment`; mengirim peringatan saat suhu/kelembapan keluar dari batas dan satu notifikasi saat pulih. |
+| **Data sensor** | `andaliman/+/data` | Memvalidasi ID perangkat, suhu, dan kelembapan; menulis measurement `environment`; mengirim alarm saat suhu/kelembapan keluar dari batas, mengulang alarm tiap 5 menit selama kondisi bertahan, dan mengirim notifikasi saat pulih. |
 | **Status aktuator** | `andaliman/+/state` | Memvalidasi ID dan mode; menormalkan status relay ke integer 0/1; menulis `actuator_state`; memberi kabar saat sensor masuk/pulih dari SAFE otomatis dan saat status salah satu output relay berubah. |
 | **Threshold untuk notifikasi** | `andaliman/+/cmd/threshold` | Mengikuti nilai threshold retained dari dashboard agar peringatan Telegram memakai batas yang sama. Flow menolak nilai di luar `-40 < tmin < tmax < 85 °C` dan `0 <= hmin < hmax <= 100%`. Sebelum nilai diterima, flow memakai nilai awal firmware: 18–24 °C dan 70–85%. |
 | **Status Wi-Fi** | `andaliman/+/wifi` | Membersihkan teks dan status hasil; menulis `wifi_state`. |
@@ -53,9 +53,12 @@ Wi-Fi ditulis dengan waktu penerimaan InfluxDB.
 
 ### Notifikasi Telegram
 
-Telegram menerima satu pesan saat pembacaan pertama/berikutnya keluar dari
-threshold dan satu pesan saat suhu serta kelembapan kembali ke rentang normal.
-Notifikasi sensor gagal dikirim ketika firmware melaporkan `safe_reason:
+Telegram menerima alarm saat pembacaan keluar dari threshold, lalu mengirim
+pembaruan setiap 5 menit selama kondisi abnormal masih berlangsung. Setiap
+pesan alarm memuat nilai suhu dan kelembapan terbaru beserta kondisi yang
+melewati batas. Saat kedua nilai kembali dalam rentang normal, flow mengirim
+satu pesan pemulihan. Notifikasi sensor gagal dikirim ketika firmware
+melaporkan `safe_reason:
 "sensor_gagal"` (lima kali gagal baca berturut-turut); pesan pemulihan dikirim
 saat sensor pulih. Perubahan status output buzzer juga dilaporkan. Pesan status
 buzzer berarti ESP32 melaporkan perubahan status output relay kompresor, buzzer,

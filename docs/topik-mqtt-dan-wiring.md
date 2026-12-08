@@ -70,10 +70,11 @@ Perintah mode dan aktuator sengaja tidak retained: setelah ESP32 restart ia kemb
 Threshold retained: ESP32 yang baru menyala langsung menerima nilai terakhir, dan juga menyimpannya di memorinya sendiri.
 
 Node-RED memakai threshold retained itu untuk notifikasi Telegram. Telegram
-mengirim peringatan saat suhu/kelembapan keluar dari batas, pesan pemulihan saat
-kembali normal, serta kabar saat status sensor dan salah satu output relay
-berubah. Nilai awal flow adalah 18–24 °C dan 70–85% sampai threshold retained
-dari dashboard diterima.
+mengirim alarm saat suhu/kelembapan keluar dari batas, pembaruan setiap 5 menit
+selama kondisi abnormal bertahan (dengan nilai suhu dan kelembapan terbaru),
+pesan pemulihan saat kembali normal, serta kabar saat status sensor dan salah
+satu output relay berubah. Nilai awal flow adalah 18–24 °C dan 70–85% sampai
+threshold retained dari dashboard diterima.
 
 **Batas deteksi:** pesan perubahan relay hanya melaporkan status output yang
 dikirim ESP32. Tanpa sensor arus/tegangan, kontak bantu, atau sensor putaran,
