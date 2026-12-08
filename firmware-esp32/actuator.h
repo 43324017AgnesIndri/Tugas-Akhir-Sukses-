@@ -1,6 +1,5 @@
 // actuator.h
-// Mengatur relay (modul 4 channel):
-//   channel 1 = kompresor, channel 2 = buzzer, channel 3 = fan, channel 4 = mist maker
+// Memetakan keluaran logika aktuator ke GPIO relay sesuai wiring alat.
 
 #pragma once
 #include <Arduino.h>

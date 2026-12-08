@@ -5,8 +5,7 @@
 // supaya logikanya bisa diuji di komputer biasa. Waktu (milidetik) dikirim dari luar lewat
 // parameter "now". Pengaturan relay yang sebenarnya ada di actuator.h.
 //
-// Urutan aktuator = urutan channel pada modul relay 4 channel:
-//   channel 1 = kompresor, channel 2 = buzzer, channel 3 = fan, channel 4 = mist maker
+// Urutan ID aktuator adalah urutan logika, bukan urutan channel relay fisik.
 
 #pragma once
 #include <stdint.h>

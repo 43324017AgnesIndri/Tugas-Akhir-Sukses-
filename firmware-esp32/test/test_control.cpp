@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cmath>
 #include <string>
+#include "config.h"
 #include "control_logic.h"
 #include "wifi_logic.h"
 
@@ -246,9 +247,12 @@ int main() {
     CEK(!m.out(ACT_BUZZER), "MANUAL: tidak ada alarm otomatis");
   }
 
-  // 16) Urutan channel relay
+  // 16) Pemetaan pin sesuai wiring relay alat
   CEK(ACT_KOMPRESOR == 0 && ACT_BUZZER == 1 && ACT_FAN == 2 && ACT_MIST == 3,
-      "urutan aktuator = channel 1 kompresor, 2 buzzer, 3 fan, 4 mist");
+      "urutan ID aktuator logis tidak berubah");
+  CEK(PIN_RELAY_MIST == 25 && PIN_RELAY_FAN == 26 &&
+          PIN_RELAY_BUZZER == 27 && PIN_RELAY_KOMPRESOR == 33,
+      "K1 mist, K2 fan, K3 buzzer, K4 kompresor");
 
   // 17) Ganti Wi-Fi: berhasil hanya jika Wi-Fi DAN broker terjangkau
   {

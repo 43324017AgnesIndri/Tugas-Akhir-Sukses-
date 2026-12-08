@@ -4,7 +4,7 @@
 // Alur: baca DHT22 -> kontrol (AUTO/MANUAL/SAFE) -> relay -> kirim data dan status lewat MQTT.
 // Mode AUTO tetap berjalan walau Wi-Fi atau broker putus.
 //
-// Relay 4 channel: 1 = kompresor, 2 = buzzer, 3 = fan, 4 = mist maker.
+// Wiring relay: K1 = mist maker, K2 = fan, K3 = buzzer, K4 = kompresor.
 // LCD 16x2: suhu, kelembapan, jam (NTP), mode, dan ikon Wi-Fi.
 // Threshold suhu dan kelembapan diubah dari dashboard (tanpa upload ulang ke ESP32).
 // Wi-Fi juga bisa dipilih dari dashboard (scan, pilih, isi password); lihat wifi_manager.h.

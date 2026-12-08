@@ -34,12 +34,12 @@
 #define PIN_SDA             21      // LCD I2C
 #define PIN_SCL             22
 
-// Modul relay 4 channel. Urutan channel:
-//   IN1 = kompresor, IN2 = buzzer, IN3 = fan, IN4 = mist maker
-#define PIN_RELAY_KOMPRESOR 25      // IN1
-#define PIN_RELAY_BUZZER    26      // IN2
-#define PIN_RELAY_FAN       27      // IN3
-#define PIN_RELAY_MIST      33      // IN4
+// Pemetaan relay sesuai wiring alat:
+//   IN1 / K1 = mist maker, IN2 / K2 = fan, IN3 / K3 = buzzer, IN4 / K4 = kompresor
+#define PIN_RELAY_MIST      25      // IN1 / K1
+#define PIN_RELAY_FAN       26      // IN2 / K2
+#define PIN_RELAY_BUZZER    27      // IN3 / K3
+#define PIN_RELAY_KOMPRESOR 33      // IN4 / K4
 
 // Modul relay 4 channel yang umum: AKTIF saat pin LOW (isi 1). Jika relay terbalik, isi 0.
 #define RELAY_ACTIVE_LOW    1

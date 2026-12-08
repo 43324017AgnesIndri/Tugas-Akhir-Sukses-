@@ -12,10 +12,10 @@ DHT22 -> ESP32 --MQTT--> Broker --> Node-RED --HTTP--> InfluxDB --> Dashboard (N
 
 | Channel | Perangkat | Nama di dashboard dan MQTT | GPIO ESP32 (`config.h`) |
 |---|---|---|---|
-| IN1 | Kompresor | `kompresor` | 25 |
-| IN2 | Buzzer | `buzzer` | 26 |
-| IN3 | Fan | `fan` | 27 |
-| IN4 | Mist maker | `mist` | 33 |
+| IN1 / K1 | Mist maker | `mist` | 25 |
+| IN2 / K2 | Fan | `fan` | 26 |
+| IN3 / K3 | Buzzer | `buzzer` | 27 |
+| IN4 / K4 | Kompresor | `kompresor` | 33 |
 
 GPIO di atas hanya usulan; ubah di `config.h` bila rangkaian berbeda (hindari GPIO 0, 2, 5, 12, 15 karena dipakai saat boot).
 
@@ -24,7 +24,7 @@ GPIO di atas hanya usulan; ubah di `config.h` bila rangkaian berbeda (hindari GP
 | Mode | Kompresor, fan, mist | Buzzer |
 |---|---|---|
 | AUTO | Mengikuti threshold, histeresis, dan jeda pengaman kompresor | Bunyi jika suhu atau kelembapan di luar threshold selama 60 detik; otomatis diam setelah 120 detik; bunyi lagi jika kondisi sempat normal lalu abnormal lagi |
-| MANUAL | Mengikuti tombol ON/OFF di dashboard (kompresor tetap menunggu jeda pengaman) | Mengikuti tombol di dashboard, tanpa alarm otomatis |
+| MANUAL | Mengikuti tombol ON/OFF masing-masing di dashboard (kompresor tetap menunggu jeda pengaman) | Mengikuti tombol di dashboard, tanpa alarm otomatis |
 | SAFE (dipilih admin) | Semua mati | Mati |
 | SAFE (otomatis, sensor gagal baca 5 kali berturut-turut) | Semua mati | Bunyi jika gangguan sensor bertahan 60 detik; berhenti saat sensor pulih (maksimal 120 detik) |
 
@@ -32,6 +32,14 @@ Setelah 5 pembacaan sensor gagal berturut-turut, ESP32 masuk SAFE. Buzzer menung
 
 Threshold suhu dan kelembapan untuk kontrol kompresor, fan, mist, dan penanda kondisi abnormal diubah dari dashboard. Nilainya dikirim ke ESP32 lewat MQTT dan disimpan di memori ESP32, jadi tidak perlu upload ulang program.
 Nilai 60 detik, 120 detik, histeresis, dan jeda kompresor ada di `config.h`.
+Di mode MANUAL, perangkat dikendalikan secara terpisah; firmware tidak mewajibkan
+fan, buzzer, atau mist maker dimatikan sebelum kompresor menyala. Kompresor
+menunggu 30 detik setelah ESP32 baru menyala atau setelah kompresor dimatikan,
+untuk mencegah nyala-mati cepat. Buzzer otomatis dapat menyala lagi di mode AUTO
+atau SAFE otomatis jika kondisi alarm masih ada. Di AUTO, pilih MANUAL lalu
+tekan OFF untuk menghentikannya. Jika SAFE otomatis aktif karena sensor gagal,
+buzzer dikendalikan alarm dan akan berhenti saat sensor pulih atau setelah
+120 detik.
 
 ## LCD 16x2
 
@@ -144,7 +152,8 @@ Setelah berhasil, portal setup dimatikan dan ESP32 kembali memakai Wi-Fi baru. P
 - Hubungkan DHT22 3-pin sesuai label pada modul: VCC ke 3V3, GND ke GND ESP32, dan DATA ke GPIO 4 (atau pin yang disetel pada `PIN_DHT22`).
 - DHT22 dibaca setiap 2 detik; jangan percepat interval pembacaan di bawah batas sensor.
 - Modul relay umumnya aktif LOW (`RELAY_ACTIVE_LOW 1`). Uji dulu tanpa beban: jika relay menyala saat seharusnya mati, ubah ke 0.
-- Beban AC kompresor dan mist maker dipasang lewat kontak relay dengan kabel dan pengaman yang sesuai arus beban.
+- Pastikan pemetaan K1–K4 dan GPIO sesuai tabel sebelum memberi daya ke beban.
+- Beban AC kompresor dan mist maker dipasang lewat kontaktor/relay dengan rating serta pengaman yang sesuai arus beban; jangan mengandalkan relay kecil jika ratingnya tidak cukup.
 
 ## LCD I2C 5 V
 

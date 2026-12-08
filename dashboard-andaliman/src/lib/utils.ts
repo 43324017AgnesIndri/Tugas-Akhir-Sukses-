@@ -1,6 +1,6 @@
 import type { ActuatorKey, Actuators, ChartPoint, HistoryPoint, HistoryRange, Mode, Severity, StatusInfo, Thresholds } from "./types";
 
-// Daftar aktuator pada alat, sesuai urutan channel relay: 1 kompresor, 2 buzzer, 3 fan, 4 mist maker
+// Urutan aktuator logis dashboard; pemetaan ke channel relay fisik ada di firmware config.h.
 export const ACTUATORS: { key: ActuatorKey; nama: string; ket: string }[] = [
   { key: "kompresor", nama: "Compressor", ket: "Room cooling" },
   { key: "buzzer", nama: "Buzzer", ket: "Audible alarm" },

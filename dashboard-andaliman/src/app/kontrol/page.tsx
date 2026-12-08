@@ -82,6 +82,16 @@ export default function KontrolPage() {
       <div className="c mode-explanation">
         <PanelHeading icon={BookOpen}>Mode Descriptions</PanelHeading>
 
+        <p>
+          Relay wiring: K1 Mist maker, K2 Fan, K3 Buzzer, K4 Compressor. In
+          MANUAL mode, each actuator is controlled independently. The compressor
+          waits 30 seconds after startup or being switched off before it can
+          turn on again. In AUTO mode, the buzzer can turn on automatically
+          during an alarm; switch to MANUAL and turn it off to silence it. If
+          SAFE is active because the sensor failed, the buzzer stops when the
+          sensor recovers or after 120 seconds.
+        </p>
+
         <div className="tw">
           <table className="mode-explanation-table">
             <thead>
