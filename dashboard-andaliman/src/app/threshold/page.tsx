@@ -1,6 +1,8 @@
 "use client";
 
+import { Gauge } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PanelHeading from "@/components/PanelHeading";
 import ThresholdForm from "@/components/ThresholdForm";
 import { useApi } from "@/hooks/useApi";
 import { useProfile } from "@/hooks/useProfile";
@@ -31,7 +33,7 @@ export default function ThresholdPage() {
         <ThresholdForm key={thr.data ? "loaded" : "loading"} thresholds={th} onApply={onApply} readOnly={!isAdmin} />
 
         <div className="c threshold-current">
-  <h2>Current Values</h2>
+  <PanelHeading icon={Gauge}>Current Values</PanelHeading>
   
   <div className="tw threshold-current-table">
             <table>

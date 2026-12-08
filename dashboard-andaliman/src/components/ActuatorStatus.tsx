@@ -1,4 +1,4 @@
-import { Droplets, Fan, Gauge, House, Snowflake, Volume2 } from "lucide-react";
+import { Droplets, Fan, Gauge, House, ListChecks, Snowflake, Volume2 } from "lucide-react";
 import type { ActuatorKey, Actuators, Mode } from "@/lib/types";
 import { ACTUATORS } from "@/lib/utils";
 
@@ -94,7 +94,7 @@ export default function ActuatorStatus({
       </div>
 
       <footer className="room-status-guide">
-        <h3>Status guide</h3>
+        <h3><ListChecks size={18} strokeWidth={1.8} aria-hidden="true" />Status guide</h3>
         <div className="room-guide-items">
           <span><i className="room-guide-dot is-on" aria-hidden="true" />Green: On / running</span>
           <span><i className="room-guide-dot is-off" aria-hidden="true" />Red: Off / stopped</span>

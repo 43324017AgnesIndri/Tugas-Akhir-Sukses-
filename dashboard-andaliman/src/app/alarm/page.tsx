@@ -1,6 +1,8 @@
 "use client";
 
+import { Bell, ClipboardList } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PanelHeading from "@/components/PanelHeading";
 import { useApi } from "@/hooks/useApi";
 import { useProfile } from "@/hooks/useProfile";
 import { sendJson } from "@/lib/client";
@@ -68,9 +70,9 @@ export default function AlarmPage() {
          ===================================================== */}
       <div className="c alarm-page-card">
         <div className="alarm-page-header">
-          <h2>
+          <PanelHeading icon={Bell}>
             Alarms ({all.length}) · unread: {unread}
-          </h2>
+          </PanelHeading>
 
           <div className="alarm-page-actions">
             <button
@@ -245,7 +247,7 @@ export default function AlarmPage() {
           LOG PERINTAH KONTROL
          ===================================================== */}
       <div className="c control-log-page-card">
-        <h2>Control Command Log</h2>
+        <PanelHeading icon={ClipboardList}>Control Command Log</PanelHeading>
 
         {logs.error && (
           <div className="note tone-bd">

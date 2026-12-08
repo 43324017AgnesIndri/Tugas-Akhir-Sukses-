@@ -1,9 +1,11 @@
 "use client";
 
+import { BookOpen } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import ActuatorStatus from "@/components/ActuatorStatus";
 import ControlMode from "@/components/ControlMode";
 import ManualControl from "@/components/ManualControl";
+import PanelHeading from "@/components/PanelHeading";
 import { useApi } from "@/hooks/useApi";
 import { useControl } from "@/hooks/useControl";
 import { useProfile } from "@/hooks/useProfile";
@@ -78,7 +80,7 @@ export default function KontrolPage() {
       </div>
 
       <div className="c mode-explanation">
-        <h2>Mode Descriptions</h2>
+        <PanelHeading icon={BookOpen}>Mode Descriptions</PanelHeading>
 
         <div className="tw">
           <table className="mode-explanation-table">

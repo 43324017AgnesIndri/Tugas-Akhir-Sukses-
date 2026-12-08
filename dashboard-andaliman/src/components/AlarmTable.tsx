@@ -1,10 +1,11 @@
-import { BellOff } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
+import PanelHeading from "@/components/PanelHeading";
 import type { AlarmRow } from "@/lib/types";
 
 export default function AlarmTable({ rows }: { rows: AlarmRow[] }) {
   return (
     <div className="c alarm-card">
-      <h2>Recent Alarms and Events</h2>
+      <PanelHeading icon={Bell}>Recent Alarms and Events</PanelHeading>
       {rows.length === 0 ? (
         <div className="alarm-empty-state">
           <span className="alarm-empty-icon" aria-hidden="true">

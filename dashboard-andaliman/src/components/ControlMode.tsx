@@ -2,6 +2,8 @@
 
 import type { Mode, Severity } from "@/lib/types";
 import { MODES } from "@/lib/utils";
+import { SlidersHorizontal } from "lucide-react";
+import PanelHeading from "@/components/PanelHeading";
 
 const NOTE: Record<Mode, { text: string; tone: Severity }> = {
   AUTO: { text: "Automatic mode is active. The system controls actuators based on thresholds.", tone: "ok" },
@@ -29,7 +31,7 @@ export default function ControlMode({ mode, safeReason, onChange, readOnly = fal
 
   return (
     <div className="c">
-      <h2>Control Mode</h2>
+      <PanelHeading icon={SlidersHorizontal}>Control Mode</PanelHeading>
       <div className="modes">
         {MODES.map((m) => (
           <button

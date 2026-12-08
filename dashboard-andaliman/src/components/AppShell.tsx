@@ -1,14 +1,38 @@
 "use client";
 
-import { ChevronDown, LogOut } from "lucide-react";
+import {
+  Activity,
+  Bell,
+  ChevronDown,
+  Cpu,
+  History,
+  House,
+  LogOut,
+  LayoutDashboard,
+  SlidersHorizontal,
+  Thermometer,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import WifiButton from "./wifiButton";
 import { useApi } from "@/hooks/useApi";
 import { useProfile } from "@/hooks/useProfile";
 import { signOut } from "@/lib/auth";
 import type { AlarmRecord, Profile } from "@/lib/types";
+
+const PAGE_ICONS: Record<string, LucideIcon> = {
+  "/": House,
+  "/monitoring": Activity,
+  "/kontrol": SlidersHorizontal,
+  "/threshold": Thermometer,
+  "/riwayat": History,
+  "/alarm": Bell,
+  "/perangkat": Cpu,
+  "/pengguna": Users,
+};
 
 interface Props {
   title: string;
@@ -147,6 +171,7 @@ export default function AppShell({
   children,
 }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const { profile } = useProfile();
   const alarms = useApi<{ alarms: AlarmRecord[] }>("/api/alarms?limit=200", 30000);
   const [clock, setClock] = useState<string | null>(null);
@@ -213,6 +238,7 @@ export default function AppShell({
       : statusText
     : (clock ?? "");
   const activeAlarmCount = alarms.data?.alarms.filter((alarm) => !alarm.acknowledged).length ?? 0;
+  const PageIcon = PAGE_ICONS[pathname] ?? LayoutDashboard;
 
   return (
     <div className={`app${sidebarCollapsed ? " sidebar-collapsed" : ""}${mobileSidebarOpen ? " mobile-sidebar-open" : ""}${dashboard ? " app-dashboard" : ""}`}>
@@ -248,7 +274,12 @@ export default function AppShell({
               <MenuIcon />
             </button>
             <div className="top-title">
-              <h1>{title}</h1>
+              <div className="top-title-heading">
+                <span className="page-title-icon" aria-hidden="true">
+                  <PageIcon size={24} strokeWidth={1.8} />
+                </span>
+                <h1>{title}</h1>
+              </div>
               {subtitle && <p>{subtitle}</p>}
             </div>
           </div>

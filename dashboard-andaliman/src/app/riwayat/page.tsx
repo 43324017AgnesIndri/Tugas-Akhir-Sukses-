@@ -1,8 +1,10 @@
 "use client";
 
+import { Table } from "lucide-react";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
 import EnvChart from "@/components/EnvChart";
+import PanelHeading from "@/components/PanelHeading";
 import RangeTabs from "@/components/RangeTabs";
 import { useApi } from "@/hooks/useApi";
 import type { HistoryPoint, HistoryRange } from "@/lib/types";
@@ -100,7 +102,7 @@ export default function RiwayatPage() {
       </div>
 
       <div className="c riwayat-table-card">
-        <h2>Data Table ({points.length} points)</h2>
+        <PanelHeading icon={Table}>Data Table ({points.length} points)</PanelHeading>
 
         {/* Desktop: table layout */}
         <div className="tw riwayat-table-desktop">

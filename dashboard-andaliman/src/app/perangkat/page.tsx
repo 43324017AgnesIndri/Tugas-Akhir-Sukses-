@@ -1,7 +1,9 @@
 "use client";
 
+import { CirclePlus, Cpu } from "lucide-react";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
+import PanelHeading from "@/components/PanelHeading";
 import { useApi } from "@/hooks/useApi";
 import { useProfile } from "@/hooks/useProfile";
 import { sendJson } from "@/lib/client";
@@ -125,7 +127,7 @@ export default function PerangkatPage() {
       )}
 
       <div className="c perangkat-card" style={{ marginBottom: 12 }}>
-        <h2>Device List</h2>
+        <PanelHeading icon={Cpu}>Device List</PanelHeading>
 
         {/* Desktop: table layout */}
         <div className="tw perangkat-table-desktop">
@@ -354,7 +356,7 @@ export default function PerangkatPage() {
 
       {isAdmin && (
         <div className="c">
-          <h2>Add Device</h2>
+          <PanelHeading icon={CirclePlus}>Add Device</PanelHeading>
 
           <div
             className="f"

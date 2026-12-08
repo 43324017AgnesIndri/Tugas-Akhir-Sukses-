@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Wifi } from "lucide-react";
+import PanelHeading from "@/components/PanelHeading";
 import { useWifi } from "@/hooks/useWifi";
 import type { WifiNetwork } from "@/lib/types";
 
@@ -118,7 +120,7 @@ export default function WifiButton({ isAdmin }: { isAdmin: boolean }) {
       {open && (
         <div className="wifi-pop" role="dialog" aria-label="ESP32 Wi-Fi">
           <div className="row between">
-            <h2>Wi-Fi ESP32</h2>
+            <PanelHeading icon={Wifi}>Wi-Fi ESP32</PanelHeading>
             <span className={`b tone-${tone === "mu" ? "in" : tone}`}>{label}</span>
           </div>
 

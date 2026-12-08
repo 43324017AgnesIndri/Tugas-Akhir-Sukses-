@@ -1,7 +1,9 @@
 "use client";
+import { ChartLine, Clock3, Cpu, Droplets, Thermometer } from "lucide-react";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
 import StatCard from "@/components/StatCard";
+import PanelHeading from "@/components/PanelHeading";
 import EnvChart from "@/components/EnvChart";
 import ActuatorStatus from "@/components/ActuatorStatus";
 import RangeTabs from "@/components/RangeTabs";
@@ -89,6 +91,7 @@ export default function MonitoringPage() {
           value={r ? `${fmt(r.t)} °C` : "--"}
           badge={st.label}
           severity={st.severity}
+          icon={<Thermometer size={24} strokeWidth={1.8} />}
           hint={`Limit: ${th.tmin} - ${th.tmax} °C`}
         />
 
@@ -97,11 +100,17 @@ export default function MonitoringPage() {
           value={r ? `${fmt(r.h)} %` : "--"}
           badge={sh.label}
           severity={sh.severity}
+          icon={<Droplets size={24} strokeWidth={1.8} />}
           hint={`Limit: ${th.hmin} - ${th.hmax} %`}
         />
 
-        <div className="c">
-          <div className="lbl">Last updated</div>
+        <div className="c stat-card">
+          <div className="stat-card-heading">
+            <span className="stat-icon" aria-hidden="true">
+              <Clock3 size={24} strokeWidth={1.8} />
+            </span>
+            <span className="lbl">Last updated</span>
+          </div>
 
           <div className="big" style={{ fontSize: 22 }}>
             {d?.updatedAt
@@ -114,8 +123,13 @@ export default function MonitoringPage() {
           </div>
         </div>
 
-        <div className="c">
-          <div className="lbl">Device</div>
+        <div className="c stat-card">
+          <div className="stat-card-heading">
+            <span className="stat-icon" aria-hidden="true">
+              <Cpu size={24} strokeWidth={1.8} />
+            </span>
+            <span className="lbl">Device</span>
+          </div>
 
           <div className="big" style={{ fontSize: 22 }}>
             {d?.deviceId ?? "--"}
@@ -158,7 +172,7 @@ export default function MonitoringPage() {
       </div>
 
       <div className="c monitoring-statistics">
-  <h2>Statistics (last {label})</h2>
+  <PanelHeading icon={ChartLine}>Statistics (last {label})</PanelHeading>
 
   {/* Desktop */}
   <div className="tw monitoring-statistics-desktop">

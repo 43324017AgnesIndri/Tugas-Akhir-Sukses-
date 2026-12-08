@@ -1,7 +1,9 @@
 "use client";
 
+import { UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";
+import PanelHeading from "@/components/PanelHeading";
 import { useApi } from "@/hooks/useApi";
 import { useProfile } from "@/hooks/useProfile";
 import { sendJson } from "@/lib/client";
@@ -148,7 +150,7 @@ export default function PenggunaPage() {
       )}
 
       <div className="c" style={{ marginBottom: 12 }}>
-        <h2>Users ({list.length})</h2>
+        <PanelHeading icon={Users}>Users ({list.length})</PanelHeading>
 
         <div className="tw user-table-wrap">
           {/* ================= DESKTOP ================= */}
@@ -352,7 +354,7 @@ export default function PenggunaPage() {
 
       {/* ================= ADD USER ================= */}
       <div className="c">
-        <h2>Add User</h2>
+        <PanelHeading icon={UserPlus}>Add User</PanelHeading>
 
         <div
           className="f"

@@ -2,6 +2,7 @@
 
 import { Area, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartLine } from "lucide-react";
+import PanelHeading from "@/components/PanelHeading";
 import type { ChartPoint } from "@/lib/types";
 
 const tick = { fontSize: 12.5, fill: "#6B7F72" };
@@ -18,7 +19,7 @@ export default function EnvChart({
   return (
     <div className="c chart-card">
       <header className="chart-card-header">
-        <h2>{title}</h2>
+        <PanelHeading icon={ChartLine}>{title}</PanelHeading>
         <div className="chart-legend" aria-label="Chart legend">
           <span><i className="chart-legend-dot is-temperature" aria-hidden="true" />Temperature</span>
           <span><i className="chart-legend-dot is-humidity" aria-hidden="true" />Humidity</span>

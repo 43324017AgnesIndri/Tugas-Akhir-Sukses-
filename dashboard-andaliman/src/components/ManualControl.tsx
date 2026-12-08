@@ -1,5 +1,7 @@
 "use client";
 
+import { Hand } from "lucide-react";
+import PanelHeading from "@/components/PanelHeading";
 import type { ActuatorKey, Actuators } from "@/lib/types";
 import { ACTUATORS } from "@/lib/utils";
 
@@ -13,7 +15,7 @@ interface Props {
 export default function ManualControl({ actuators, hasState, enabled, onChange }: Props) {
   return (
     <div className="c">
-      <h2>Manual Control (Actuators)</h2>
+      <PanelHeading icon={Hand}>Manual Control (Actuators)</PanelHeading>
       <div>
         {ACTUATORS.map((a) => (
           <div className="act" key={a.key}>
