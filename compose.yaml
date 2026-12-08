@@ -28,13 +28,19 @@ services:
     env_file:
       - ./nodered/.env
     environment:
-      INFLUX_URL: http://host.docker.internal:8086
+      INFLUX_URL: http://influxdb:8086
       TZ: Asia/Jakarta
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - influxdb
     volumes:
       - nodered_data:/data
       - ./nodered/flows.json:/opt/flows/flows.json:ro
 
 volumes:
   nodered_data:
+
+networks:
+  influxdb:
+    external: true
+    name: andaliman-influxdb
